@@ -31,6 +31,9 @@ impl Rule for Check {
         if !self.is_over_key(&switch.discriminant, &tests) && !is_over_enum(file, &tests) {
             return;
         }
+        if is_checked_by_return_type(file, node) {
+            return;
+        }
         cx.report(Span::new(switch.span.start, first.span().end))
             .arg(
                 "subject",
@@ -93,4 +96,33 @@ fn is_closed_set(file: &File<'_>, object: &IdentifierReference<'_>) -> bool {
         }))
         && matches!(nodes.parent_kind(declaration), AstKind::VariableDeclaration(list)
             if list.kind.is_const())
+}
+
+/// The switch ends a function whose declared return type has no `undefined`: with a member left
+/// out the function can end without a `return`, and `tsc` reports that (TS2366). The words of the
+/// type are read as text, so an alias that hides `undefined` passes. A generator and an `asserts`
+/// function may end without a value.
+fn is_checked_by_return_type(file: &File<'_>, switch: &AstNode<'_>) -> bool {
+    let nodes = file.semantic.nodes();
+    let parent = nodes.parent_node(switch.id());
+    let AstKind::FunctionBody(body) = parent.kind() else {
+        return false;
+    };
+    let return_type = match nodes.parent_kind(parent.id()) {
+        AstKind::Function(function) if !function.generator => function.return_type.as_ref(),
+        AstKind::ArrowFunctionExpression(arrow) => arrow.return_type.as_ref(),
+        _ => None,
+    };
+    let is_last = body
+        .statements
+        .last()
+        .is_some_and(|last| last.span() == switch.span());
+    is_last
+        && return_type.is_some_and(|ty| {
+            let mut words = ty
+                .span
+                .source_text(file.text)
+                .split(|ch: char| !ch.is_alphanumeric());
+            !words.any(|word| matches!(word, "undefined" | "void" | "any" | "unknown" | "asserts"))
+        })
 }

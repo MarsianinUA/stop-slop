@@ -1,14 +1,17 @@
 use std::borrow::Cow;
 
 use kit::oxc::ast::ast::{
-    BindingPattern, Expression, Function, MethodDefinitionKind, TSType, TSTypeAnnotation,
+    ArrowFunctionBody, BindingPattern, Expression, Function, MethodDefinitionKind, Statement,
+    TSType, TSTypeAnnotation,
 };
 use kit::oxc::semantic::{NodeId, SymbolId};
 use kit::prelude::*;
 
 #[derive(Deserialize)]
-#[serde(crate = "kit::serde", deny_unknown_fields)]
-pub struct Check {}
+#[serde(crate = "kit::serde", deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Check {
+    max_lines: u32,
+}
 
 impl Rule for Check {
     fn on_file<'a>(&self, cx: &mut Cx<'_, 'a>) {
@@ -23,7 +26,9 @@ impl Rule for Check {
         for node in nodes.iter() {
             match node.kind() {
                 AstKind::Function(function)
-                    if function.is_declaration() && !function.declare && keeps_shape(function) =>
+                    if function.is_declaration()
+                        && !function.declare
+                        && self.is_step(file, node) =>
                 {
                     if let Some(symbol) = function.id.as_ref().and_then(|id| id.symbol_id.get()) {
                         functions.push((symbol, function.span));
@@ -38,23 +43,20 @@ impl Rule for Check {
                         .as_ref()
                         .map(Expression::get_inner_expression)
                     {
-                        Some(Expression::FunctionExpression(function)) if keeps_shape(function) => {
-                            function.span
-                        }
-                        Some(Expression::ArrowFunctionExpression(arrow))
-                            if !is_guard(arrow.return_type.as_deref()) =>
-                        {
-                            arrow.span
-                        }
+                        Some(Expression::FunctionExpression(function)) => function.node_id.get(),
+                        Some(Expression::ArrowFunctionExpression(arrow)) => arrow.node_id.get(),
                         _ => continue,
                     };
-                    if let Some(symbol) = id.symbol_id.get() {
-                        functions.push((symbol, value));
+                    let function = nodes.get_node(value);
+                    if let Some(symbol) = id.symbol_id.get()
+                        && self.is_step(file, function)
+                    {
+                        functions.push((symbol, function.span()));
                     }
                 }
                 AstKind::MethodDefinition(method)
                     if method.kind == MethodDefinitionKind::Method
-                        && keeps_shape(&method.value) =>
+                        && self.is_step(file, nodes.get_node(method.value.node_id.get())) =>
                 {
                     let Some((_, key)) = private_member(file, node) else {
                         continue;
@@ -125,6 +127,64 @@ impl Rule for Check {
     }
 }
 
+impl Check {
+    /// The body is a few plain lines, each a call, a variable or a `return`, and the function gives
+    /// back nothing or a promise. A longer body, or one with a branch, a loop or a `try`, is a part
+    /// worth a name; a function that computes a value reads at the call as that value.
+    fn is_step(&self, file: &File<'_>, function: &AstNode<'_>) -> bool {
+        let body = match function.kind() {
+            AstKind::Function(function) if keeps_shape(function) => function.body.as_deref(),
+            AstKind::ArrowFunctionExpression(arrow) if !is_guard(arrow.return_type.as_deref()) => {
+                match &arrow.body {
+                    ArrowFunctionBody::FunctionBody(body) => Some(&**body),
+                    value => {
+                        return self.fits(file, value.span()) && !gives_value(file, function);
+                    }
+                }
+            }
+            _ => None,
+        };
+        let Some(body) = body else {
+            return false;
+        };
+        let (Some(first), Some(last)) = (body.statements.first(), body.statements.last()) else {
+            return true;
+        };
+        let is_plain = body.statements.iter().all(|statement| {
+            matches!(
+                statement,
+                Statement::ExpressionStatement(_)
+                    | Statement::VariableDeclaration(_)
+                    | Statement::ReturnStatement(_)
+            )
+        });
+        let returns = body.statements.iter().any(
+            |statement| matches!(statement, Statement::ReturnStatement(r) if r.argument.is_some()),
+        );
+        is_plain
+            && self.fits(file, Span::new(first.span().start, last.span().end))
+            && !(returns && gives_value(file, function))
+    }
+
+    fn fits(&self, file: &File<'_>, body: Span) -> bool {
+        let line = |at: u32| file.lines.position(at).line;
+        line(body.end) - line(body.start) < self.max_lines
+    }
+}
+
+/// By the return type: neither a promise nor `void`. A type left out counts as a value, since the
+/// program cannot see which one TypeScript infers.
+fn gives_value(file: &File<'_>, function: &AstNode<'_>) -> bool {
+    let return_type = match function.kind() {
+        AstKind::Function(function) => function.return_type.as_deref(),
+        AstKind::ArrowFunctionExpression(arrow) => arrow.return_type.as_deref(),
+        _ => None,
+    };
+    let is_void =
+        return_type.is_some_and(|ty| matches!(ty.type_annotation, TSType::TSVoidKeyword(_)));
+    !is_void && !returns_promise(file, function)
+}
+
 struct Method<'a> {
     /// `prepare`, `#finish`.
     name: &'a str,
@@ -143,7 +203,7 @@ struct Use<'a> {
 
 /// Inlining a generator loses its iterator, and a type guard or `asserts` its narrowing.
 fn keeps_shape(function: &Function<'_>) -> bool {
-    function.body.is_some() && !function.generator && !is_guard(function.return_type.as_deref())
+    !function.generator && !is_guard(function.return_type.as_deref())
 }
 
 fn is_guard(return_type: Option<&TSTypeAnnotation<'_>>) -> bool {

@@ -421,7 +421,7 @@ A fix never changes what the code does. Where a rule cannot prove that, the find
 | tests | `spec`, `test`, `e2e-spec` | `__tests__` |
 | types | `type`, `types`, `interface`, `enum` | |
 | constants | `constant`, `constants` | |
-| functions | `util`, `mapper`, `config`, `schema` | |
+| functions | `util`, `helper`, `mapper`, `config`, `schema` | |
 
 The first role that matches, in this order, wins. A rule's `files` says where it runs: `code` for every file but tests, `tests`, or `all`.
 

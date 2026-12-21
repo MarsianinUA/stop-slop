@@ -117,6 +117,30 @@ export const fallback: Compare = custom ?? ((left, right, scale) => (left - righ
 
 export const comparers: Compare[] = [(left, right, scale) => (left - right) * scale];
 
+declare const app: { use(handler: Handler): void };
+
+// Whoever takes the function sets its signature.
+function noStore(request: string, response: string, next: () => void): void {
+  void [request, response];
+  next();
+}
+
+app.use(noStore);
+
+function makeRunners(first: string, second: string, third: string): string[] {
+  return [first, second, third];
+}
+
+const makeClock = (first: string, second: string, third: string): string => first + second + third;
+
+export const providers = [{ useFactory: makeRunners }, { useFactory: makeClock }];
+
+function byScale(left: number, right: number, scale: number): number {
+  return (left - right) * scale;
+}
+
+export const scaled: Compare = byScale;
+
 export class Sorter {
   accessor compare: Compare = (left, right, scale) => (left - right) * scale;
 }

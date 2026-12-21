@@ -210,6 +210,18 @@ fn rules_json_lists_every_rule() {
 }
 
 #[test]
+fn rules_json_carries_the_agent_texts_on_tunable_values_and_deleted_lines() {
+    let t = TempRepo::new();
+    let out = run(t.path(), &["rules", "--json"]);
+    let rules = json(&out);
+    let agent = |id: &str| rule(&rules, id)["agent"].as_str().expect("an agent text");
+    let phrase = "A limit, a size or a timeout goes to config even when one function uses it";
+    assert!(agent("no-loose-constant").contains(phrase));
+    let phrase = "which test fails when this line is deleted";
+    assert!(agent("test-quality").contains(phrase));
+}
+
+#[test]
 fn rules_json_shows_a_disabled_rule_as_inactive() {
     let t = TempRepo::new();
     write_config(&t, "disabled = [\"no-any\"]\n");

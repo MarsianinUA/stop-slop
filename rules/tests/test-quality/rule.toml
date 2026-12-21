@@ -3,7 +3,7 @@ kind = "agent"
 source = ["personal"]
 message = "This test does not check a behaviour: it restates a constant or a config value, checks what a mock was told, or computes its expected value the way the code does. It fails on a harmless change and passes when the behaviour breaks, so it costs upkeep and gives no confidence. Check what the code gives back through its entry instead: the returned value, the error, the data it writes or sends."
 agent = """
-Check the tests the branch adds or changes. Flag a test that:
+Check the tests the branch adds or changes. For each line of code such a test covers, ask which test fails when this line is deleted: when none does, the test runs the line and checks nothing of it. Flag a test that:
 - detects changes: it asserts a constant, an enum's values, a config default or a copy of a literal (`expect(DEFAULT_TIMEOUT_MS).toBe(30_000)`), so any edit of the value fails it and nothing else can;
 - tests a mock: its only assertions are on a fake of the project's own code (`expect(repository.save).toHaveBeenCalledWith(..)`), while what the code returns, throws or stores goes unchecked;
 - repeats the code: it computes the expected value with the formula or the helper the code itself uses (`expect(fee(order)).toBe(order.total * FEE_RATE)`), so a wrong formula passes in both places;

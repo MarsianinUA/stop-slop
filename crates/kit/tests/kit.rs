@@ -26,7 +26,7 @@ fn role_of_takes_the_first_role_matching_a_suffix_or_a_folder() {
             dirs: &[],
         },
         functions: RoleDef {
-            suffixes: &["util", "mapper", "config", "schema"],
+            suffixes: &["util", "helper", "mapper", "config", "schema"],
             dirs: &[],
         },
     };
@@ -38,6 +38,8 @@ fn role_of_takes_the_first_role_matching_a_suffix_or_a_folder() {
         ("src/a.types.ts", Some(Role::Types)),
         ("src/a.constants.ts", Some(Role::Constants)),
         ("src/a.util.ts", Some(Role::Functions)),
+        ("src/a.helper.ts", Some(Role::Functions)),
+        ("src/__tests__/a.helper.ts", Some(Role::Tests)),
         ("src/a.service.ts", None),
     ] {
         assert_eq!(roles.role_of(Utf8Path::new(path)), role, "{path}");

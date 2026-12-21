@@ -1,28 +1,31 @@
 declare function audit(row: string): void;
+declare function load(key: string): Promise<number>;
+declare function ok(value: boolean): void;
 
-function twice(): number {
-  return 1;
+function twice(): void {
+  audit('twice');
 }
 
-export function pair(): number {
-  return twice() + twice();
+export function pair(): void {
+  twice();
+  twice();
 }
 
-function isOrder(value: unknown): value is string {
-  return typeof value === 'string';
+function assertOrder(value: unknown): asserts value is string {
+  ok(typeof value === 'string');
 }
 
 export function check(value: unknown): string {
-  const known = isOrder(value);
-  return known ? String(value) : '';
+  assertOrder(value);
+  return value;
 }
 
-function fee(count: number): number {
-  return count > 10 ? 1 : 0;
+async function loadFee(count: number): Promise<number> {
+  return load(`fee:${count}`);
 }
 
-export function total(count: number): number {
-  return count + fee(count);
+export async function total(count: number): Promise<number> {
+  return count + (await loadFee(count));
 }
 
 function onRow(row: string): void {
@@ -39,12 +42,12 @@ function handler(): void {}
 
 export const handlers = [handler];
 
-export function exported(): number {
-  return 1;
+export function exported(): void {
+  audit('exported');
 }
 
-export function useExported(): number {
-  return exported();
+export function useExported(): void {
+  exported();
 }
 
 function* ids(): Generator<number> {
@@ -57,30 +60,29 @@ export function first(): number {
 }
 
 function drain(items: string[]): void {
-  if (items.length > 0) {
-    items.pop();
-    drain(items);
-  }
+  items.pop();
+  drain(items);
 }
 
 export class Orders {
   readonly handler = this.bound.bind(this);
 
-  run(): number {
-    const step = this.step();
-    return this.helper() + this.helper() + step;
+  run(): void {
+    this.step();
+    this.helper();
+    this.helper();
   }
 
-  private helper(): number {
-    return 1;
+  private helper(): void {
+    audit('helper');
   }
 
-  protected step(): number {
-    return 1;
+  protected step(): void {
+    audit('step');
   }
 
-  private bound(): number {
-    return 1;
+  private bound(): void {
+    audit('bound');
   }
 }
 

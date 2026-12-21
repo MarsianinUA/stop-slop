@@ -9,4 +9,4 @@ suffixes = ["type", "types", "interface", "enum"]
 suffixes = ["constant", "constants"]
 
 [functions]
-suffixes = ["util", "mapper", "config", "schema"]
+suffixes = ["util", "helper", "mapper", "config", "schema"]

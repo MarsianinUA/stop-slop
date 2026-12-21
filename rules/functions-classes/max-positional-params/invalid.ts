@@ -29,3 +29,22 @@ export class LedgerError extends Error {
     super(`${account} ${amount}: ${reason}`);
   }
 }
+
+declare function use(handler: unknown): void;
+
+function handedAndCalled(first: string, second: string, third: string): string { // expect: max-positional-params
+  return first + second + third;
+}
+
+use(handedAndCalled);
+handedAndCalled('a', 'b', 'c');
+
+export function handedAndExported(first: string, second: string, third: string): string { // expect: max-positional-params
+  return first + second + third;
+}
+
+use(handedAndExported);
+
+function unused(first: string, second: string, third: string): string { // expect: max-positional-params
+  return first + second + third;
+}

@@ -39,3 +39,19 @@ enum Kind {
 }
 
 export const kinds = [Kind.all, 'bulk']; // expect: no-enum-raw-value
+
+declare const paid: Map<string, number>;
+declare const configMap: Map<string, number>;
+declare const limitsConfig: Map<string, number>;
+declare const config: { get(key: string, fallback?: string): string };
+declare const it: { each(rows: unknown[]): (name: string, run: () => void) => void };
+declare const queue: { each(rows: unknown[]): void };
+
+paid.get('bulk'); // expect: no-enum-raw-value
+configMap.get('bulk'); // expect: no-enum-raw-value
+config.get('channel', 'email'); // expect: no-enum-raw-value
+it.each(['bulk'])('reads %s', () => {}); // expect: no-enum-raw-value
+it.each([['one of', 'bulk']])('reads %s %s', () => {}); // expect: no-enum-raw-value
+it.each([['bulk', 'Bulk order']])('labels %s', () => {}); // expect: no-enum-raw-value
+queue.each([['bulk', Kind.Bulk]]); // expect: no-enum-raw-value
+limitsConfig.get('bulk'); // expect: no-enum-raw-value

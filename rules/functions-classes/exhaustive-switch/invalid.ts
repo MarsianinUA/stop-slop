@@ -7,7 +7,18 @@ enum Status {
 
 type Shape = { kind: 'circle'; radius: number } | { kind: 'square'; side: number };
 
-export function label(status: Status): string {
+declare function log(text: string): void;
+
+export function audit(status: Status): void {
+  switch (status) { // expect: exhaustive-switch
+    case Status.Open:
+      return log('open');
+    case Status.Paid:
+      return log('paid');
+  }
+}
+
+export function label(status: Status) {
   switch (status) { // expect: exhaustive-switch
     case Status.Open:
       return 'open';
@@ -16,13 +27,37 @@ export function label(status: Status): string {
   }
 }
 
-export function area(shape: Shape): number {
+export async function area(shape: Shape): Promise<number | undefined> {
   switch (shape.kind) { // expect: exhaustive-switch
     case 'circle':
       return Math.PI * shape.radius ** 2;
     case 'square':
       return shape.side ** 2;
   }
+}
+
+export function assertOpen(status: Status): asserts status is Status.Open {
+  switch (status) { // expect: exhaustive-switch
+    case Status.Paid:
+      throw new Error('paid');
+  }
+}
+
+export function* labels(status: Status): Generator<string> {
+  switch (status) { // expect: exhaustive-switch
+    case Status.Open:
+      yield 'open';
+  }
+}
+
+export function nested(status: Status, isShort: boolean): string {
+  if (isShort) {
+    switch (status) { // expect: exhaustive-switch
+      case Status.Open:
+        return 'o';
+    }
+  }
+  return 'long';
 }
 
 export function notes(status: Status, chain: Chain, shape?: Shape): string[] {
@@ -49,11 +84,11 @@ export function notes(status: Status, chain: Chain, shape?: Shape): string[] {
 const Mode = { Fast: 'fast', Slow: 'slow' } as const;
 type Mode = (typeof Mode)[keyof typeof Mode];
 
-export function delay(mode: Mode): number {
+export const delay = (mode: Mode) => {
   switch (mode) { // expect: exhaustive-switch
     case Mode.Fast:
       return 10;
     case Mode.Slow:
       return 100;
   }
-}
+};
