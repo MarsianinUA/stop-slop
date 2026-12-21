@@ -1,0 +1,17 @@
+description = "An export that no other file imports"
+kind = "agent"
+files = "all"
+source = ["personal"]
+message = "Nothing imports this export: it promises other files a name none of them needs, a reader looks for a caller that does not exist, and the compiler and the linter cannot tell when the code behind it goes dead. Drop the `export` when the file itself uses the name, and delete the code when nothing does."
+agent = """
+Check every export the branch adds or changes, and every export whose last import the branch removed. Search the whole repository for each name, not only the branch files: the importer usually lies elsewhere. Look for the name in `import`, `export .. from`, `ns.name` after `import * as ns`, `import(..)`, `require(..)` and `jest.mock(..)`; for a default export, look for the file name. Look outside TypeScript too: `package.json` (`main`, `exports`, `types`, `bin`, scripts), config files, templates and glob patterns that load files by name. `export *` hides a name, so go on to the files that import that `index.ts`. A mention in a comment or an unrelated string, or a use in the same file, is not an import.
+It is a real case when no other file imports the name: a type or helper used only in its own file, a constant whose last reader the branch deleted, or a name in an `index.ts` that nobody imports through it.
+Fix: when the file itself uses the name, drop only the `export`. When nothing uses it, delete it, then check what it alone used. When only the line of the `index.ts` is unused, drop that line. When nothing but its own test calls a function, name both in the report and let the user decide.
+Leave alone:
+- types and enums built ahead on purpose: a plan, a project document or a `TODO` names the step that will use them;
+- the public API of a published package: what `main`, `exports`, `types` or `bin` of its `package.json` reaches. The importers of a private workspace package are all in the repository, so there the search decides;
+- entry files a framework or a tool loads itself, and the exports it asks for: pages and route handlers of Next.js, `*.config.ts`, migrations, stories, a serverless `handler`;
+- a helper its own file calls and a unit test imports: the test needs the export;
+- generated files.
+The `exports` list of a Nest module belongs to `module-exports-needed`.
+"""

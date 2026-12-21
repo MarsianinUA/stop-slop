@@ -402,7 +402,7 @@ max = 5
 
 ## Rules
 
-The program has 122 rules in 14 groups: 83 `error`, 33 `candidate` and 6 `agent`. 16 of them fix code themselves. The 12 rules of `performance` and `branching` stay off until `enabled` names them. `stop-slop rules` lists them, and so does [rules.md](rules.md); each one lives in `rules/<group>/<id>/`. The catalog is generic. It names no paths, packages or domains of one project. The ideas I turned down are in [Not checked, on purpose](#not-checked-on-purpose).
+The program has 125 rules in 14 groups: 83 `error`, 33 `candidate` and 9 `agent`. 16 of them fix code themselves. The 12 rules of `performance` and `branching` stay off until `enabled` names them. `stop-slop rules` lists them, and so does [rules.md](rules.md); each one lives in `rules/<group>/<id>/`. The catalog is generic. It names no paths, packages or domains of one project. The ideas I turned down are in [Not checked, on purpose](#not-checked-on-purpose).
 
 ### Kinds
 
@@ -436,11 +436,11 @@ Two more terms the rules use:
 |---|---|---|
 | `types` | 21 | `any`, type and non-null assertions, needless annotations, optional and nullable fields, enums over string unions and string tags, dictionary and `object` types, where types live, reshaping own types, text inputs without a check for blank and null characters |
 | `naming` | 15 | file and folder names, case, `I` and `_` prefixes, booleans, acronyms, vague and single-letter names, units in names |
-| `functions-classes` | 18 | what goes in a class file and a functions file, parameters, `if` chains and `switch`, singletons, module state, member order, mutation |
+| `functions-classes` | 19 | what goes in a class file and a functions file, parameters, `if` chains and `switch`, singletons, module state, member order, mutation, one rule written in several places |
 | `wandering-data` | 4 | objects that travel through functions that do not use them |
-| `imports` | 6 | import order, the `node:` protocol, Node globals, path style, barrels, banned packages |
+| `imports` | 7 | import order, the `node:` protocol, Node globals, path style, barrels, banned packages, exports nothing imports |
 | `config` | 3 | `process.env`, loose constants, code that special-cases the stand |
-| `errors-async` | 10 | empty catches, hidden causes, error classes and codes, bare `Error`, `.then`, floating promises, `return await` |
+| `errors-async` | 11 | empty catches, hidden causes, failures reported as success, error classes and codes, bare `Error`, `.then`, floating promises, `return await` |
 | `logs` | 2 | `console`, secrets in logs |
 | `style` | 14 | `let` and `var`, callbacks, nesting, conditions, ternaries, file layout, a few patterns from anti-slop |
 | `nestjs` | 10 | `@HttpCode`, request scope, `getOrThrow`, response DTOs, routes, inject tokens, factories in module files, global modules |

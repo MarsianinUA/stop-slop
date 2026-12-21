@@ -1,6 +1,6 @@
 # Rules
 
-All 122 rules stop-slop checks. `stop-slop rules` prints the same list, and each rule lives in its own folder under `rules/`.
+All 125 rules stop-slop checks. `stop-slop rules` prints the same list, and each rule lives in its own folder under `rules/`.
 
 - **error.** The rule is sure. After a fix, none of these may remain.
 - **candidate.** A hunch. The program flags it, the agent decides if it's a real problem, and a false one goes to the ignore list with a reason.
@@ -65,6 +65,7 @@ What goes in a class file and a functions file, parameters, `if` chains and `swi
 |---|---|---|---|
 | [`class-member-order`](../rules/functions-classes/class-member-order/rule.toml) | Class members out of the order fields, constructor, methods | error | yes |
 | [`derived-field`](../rules/functions-classes/derived-field/rule.toml) | A value computed from other data is stored as a second field and can drift from its source | agent |  |
+| [`duplicate-rule`](../rules/functions-classes/duplicate-rule/rule.toml) | One rule, such as a condition, regex, schema or mapping, is written out in several places | agent |  |
 | [`exhaustive-switch`](../rules/functions-classes/exhaustive-switch/rule.toml) | A `switch` over enum members or `.kind` without a `default`, unless the declared return type makes `tsc` check it | error |  |
 | [`inline-single-caller`](../rules/functions-classes/inline-single-caller/rule.toml) | A private function or method of a few plain lines, called once as a step of its caller | candidate |  |
 | [`max-positional-params`](../rules/functions-classes/max-positional-params/rule.toml) | More than two positional parameters | error |  |
@@ -103,6 +104,7 @@ Objects that travel through functions that barely use them.
 | [`no-giant-barrel`](../rules/imports/no-giant-barrel/rule.toml) | An `index.ts` made only of `export * from` | candidate |  |
 | [`no-undeclared-global`](../rules/imports/no-undeclared-global/rule.toml) | A Node global used without an import: `performance` without `node:perf_hooks` | error | yes |
 | [`node-protocol`](../rules/imports/node-protocol/rule.toml) | `'fs'` instead of `'node:fs'` | error | yes |
+| [`unused-export`](../rules/imports/unused-export/rule.toml) | An export that no other file imports | agent |  |
 
 ## Config and constants
 
@@ -120,6 +122,7 @@ Objects that travel through functions that barely use them.
 | [`catch-hides-cause`](../rules/errors-async/catch-hides-cause/rule.toml) | A `catch` that returns a fallback or throws a new error and drops the one it caught | candidate |  |
 | [`error-code-numeric`](../rules/errors-async/error-code-numeric/rule.toml) | A member of an `*ErrorCode` enum or object that is not an explicit number | error |  |
 | [`error-extends-error`](../rules/errors-async/error-extends-error/rule.toml) | A class named `*Error` that does not extend `Error` | error |  |
+| [`false-success`](../rules/errors-async/false-success/rule.toml) | A run that failed, stopped early or read nothing is reported as complete, fresh or successful | agent |  |
 | [`no-bare-error`](../rules/errors-async/no-bare-error/rule.toml) | `new Error(..)`, `new TypeError(..)` or `new RangeError(..)` outside an error factory in `errors/` | candidate |  |
 | [`no-empty-catch`](../rules/errors-async/no-empty-catch/rule.toml) | An empty `catch`, or a `catch` that only logs | error |  |
 | [`no-floating-promise`](../rules/errors-async/no-floating-promise/rule.toml) | A call of an async function of this file without `await`, `return` or `void` | error |  |
