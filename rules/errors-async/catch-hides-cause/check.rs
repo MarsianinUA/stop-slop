@@ -10,7 +10,7 @@ pub struct Check {
     parsers: Vec<String>,
 }
 
-/// Methods that shape a text and do not fail: `JSON.parse(text.trim())`.
+/// Methods that shape a text and do not fail: `JSON.parse(text.trim())`, `new URL(text).toString()`.
 const TEXT_METHODS: &[&str] = &[
     "trim",
     "includes",
@@ -75,26 +75,32 @@ impl Rule for Check {
 }
 
 impl Check {
-    /// The `try` only parses a value at hand: one call of a parser, whose arguments call nothing
-    /// but parsers and `TEXT_METHODS`. Its failure means that the text is wrong, so there is no
-    /// other cause to keep. An `await` or another call brings failures of its own.
+    /// The `try` only parses a value at hand: one call that holds every other one, each a parser or
+    /// one of `TEXT_METHODS`, and at least one a parser: `new URL(text).hostname.toLowerCase()`.
+    /// Its failure means that the text is wrong, so there is no other cause to keep. An `await` or
+    /// another call brings failures of its own.
     fn is_probe(&self, file: &File<'_>, block: NodeId) -> bool {
-        let mut calls = nodes_inside(file, block).filter_map(|node| match node.kind() {
-            AstKind::CallExpression(call) => Some((call.span, callee_name(&call.callee))),
-            AstKind::NewExpression(new) => Some((new.span, callee_name(&new.callee))),
-            _ => None,
-        });
-        // Pre-order: the outer call comes before the calls in its arguments.
-        let Some((outer, Some(name))) = calls.next() else {
-            return false;
-        };
-        self.is_parser(name)
-            && calls.all(|(span, name)| {
-                outer.contains_inclusive(span)
-                    && name.is_some_and(|name| self.is_parser(name) || TEXT_METHODS.contains(&name))
-            })
-            && !nodes_inside(file, block)
-                .any(|node| matches!(node.kind(), AstKind::AwaitExpression(_)))
+        let mut outer: Option<Span> = None;
+        let mut has_parser = false;
+        for node in nodes_inside(file, block) {
+            let (span, callee) = match node.kind() {
+                AstKind::CallExpression(call) => (call.span, &call.callee),
+                AstKind::NewExpression(new) => (new.span, &new.callee),
+                AstKind::AwaitExpression(_) => return false,
+                _ => continue,
+            };
+            // Pre-order: the outer call comes before the calls in its receiver and its arguments.
+            let is_inside = outer.get_or_insert(span).contains_inclusive(span);
+            let Some(name) = callee_name(callee).filter(|_| is_inside) else {
+                return false;
+            };
+            if self.is_parser(name) {
+                has_parser = true;
+            } else if !TEXT_METHODS.contains(&name) {
+                return false;
+            }
+        }
+        has_parser
     }
 
     fn is_parser(&self, name: &str) -> bool {

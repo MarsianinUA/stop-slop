@@ -125,6 +125,22 @@ export async function remote(id: string): Promise<string | null> {
   }
 }
 
+export function trimmed(path: string): string | null {
+  try {
+    return String(readFileSync(path)).trim();
+  } catch { // expect: catch-hides-cause
+    return null;
+  }
+}
+
+export function shaped(text: string): string | null {
+  try {
+    return text.trim();
+  } catch { // expect: catch-hides-cause
+    return null;
+  }
+}
+
 export function isLive(url: string): boolean {
   try {
     return urlExists(url);
