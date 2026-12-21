@@ -34,10 +34,12 @@ impl Rule for Check {
                 }
                 continue;
             }
-            if is_key_list(file, node) {
+            let parent = nodes.parent_kind(node.id());
+            // A piece of a text to match: `${'u' | ''}int${number}`.
+            if matches!(parent, AstKind::TSTemplateLiteralType(_)) || is_key_list(file, node) {
                 continue;
             }
-            if let AstKind::TSTypeAliasDeclaration(alias) = nodes.parent_kind(node.id()) {
+            if let AstKind::TSTypeAliasDeclaration(alias) = parent {
                 cx.report(Span::new(alias.span.start, union.span.end))
                     .arg("name", alias.id.name);
             } else {

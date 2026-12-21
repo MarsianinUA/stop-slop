@@ -27,6 +27,10 @@ type Tagged = { kind: 'card'; last4: string } | { number: string };
 type Reply = { jsonrpc: '2.0'; result: string } | { jsonrpc: '2.0'; error: string };
 interface Row { id: string; name: string; phase: SortOrder }
 
+// Pieces of a text to match, not a set of values.
+type Trimmed<Text> = Text extends `${' ' | '\n'}${infer Rest}` ? Trimmed<Rest> : Text;
+type Integer = `${'u' | ''}int${number}`;
+
 // Keys of another type, not a set of values.
 type Cell = Row['id' | 'name'];
 type Copy = { [K in 'id' | 'name']: Row[K] };
@@ -56,4 +60,4 @@ function pick(row: Row): Pick<Row, 'phase'> {
 }
 
 export { Entry, Field, SORT_ORDERS, pick, read };
-export type { Cell, Code, Copy, Ended, Going, Imported, Keys, Known, Level, Named, NamedRow, Others, Payment, Prefixed, Reply, Rest, Row, RowDraft, Single, SortOrder, Status, Tagged, TextColumn };
+export type { Cell, Code, Copy, Ended, Going, Imported, Integer, Keys, Known, Level, Named, NamedRow, Others, Payment, Prefixed, Reply, Rest, Row, RowDraft, Single, SortOrder, Status, Tagged, TextColumn, Trimmed };
