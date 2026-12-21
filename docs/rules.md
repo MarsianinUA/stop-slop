@@ -63,12 +63,12 @@ What goes in a class file and a functions file, parameters, `if` chains and `swi
 |---|---|---|---|
 | [`class-member-order`](../rules/functions-classes/class-member-order/rule.toml) | Class members out of the order fields, constructor, methods | error | yes |
 | [`derived-field`](../rules/functions-classes/derived-field/rule.toml) | A value computed from other data is stored as a second field and can drift from its source | agent |  |
-| [`exhaustive-switch`](../rules/functions-classes/exhaustive-switch/rule.toml) | A `switch` over enum members or `.kind` without a `default` | error |  |
-| [`inline-single-caller`](../rules/functions-classes/inline-single-caller/rule.toml) | A private function or method called once, as a step of its caller | candidate |  |
+| [`exhaustive-switch`](../rules/functions-classes/exhaustive-switch/rule.toml) | A `switch` over enum members or `.kind` without a `default`, unless the declared return type makes `tsc` check it | error |  |
+| [`inline-single-caller`](../rules/functions-classes/inline-single-caller/rule.toml) | A private function or method of a few plain lines, called once as a step of its caller | candidate |  |
 | [`max-positional-params`](../rules/functions-classes/max-positional-params/rule.toml) | More than two positional parameters | error |  |
 | [`no-boolean-param`](../rules/functions-classes/no-boolean-param/rule.toml) | A boolean flag parameter: the function branches on it | error |  |
-| [`no-class-in-function-file`](../rules/functions-classes/no-class-in-function-file/rule.toml) | A class in a functions file (`*.util.ts`, `*.mapper.ts`, `*.config.ts`, `*.schema.ts`) or a constants file | error |  |
-| [`no-constant-in-class-file`](../rules/functions-classes/no-constant-in-class-file/rule.toml) | A constant at the top level of a file with a class | error |  |
+| [`no-class-in-function-file`](../rules/functions-classes/no-class-in-function-file/rule.toml) | A class in a functions file (`*.util.ts`, `*.helper.ts`, `*.mapper.ts`, `*.config.ts`, `*.schema.ts`) or a constants file | error |  |
+| [`no-constant-in-class-file`](../rules/functions-classes/no-constant-in-class-file/rule.toml) | A constant at the top level of a file with a class, unless a decorator reads it and it is neither a literal nor a `Symbol` | error |  |
 | [`no-function-in-class-file`](../rules/functions-classes/no-function-in-class-file/rule.toml) | A function at the top level of a file with a class | error |  |
 | [`no-if-else-cascade`](../rules/functions-classes/no-if-else-cascade/rule.toml) | Three or more `if` branches in a row that compare one value | candidate |  |
 | [`no-instanceof-chain`](../rules/functions-classes/no-instanceof-chain/rule.toml) | A chain of `instanceof` checks on one value | candidate |  |

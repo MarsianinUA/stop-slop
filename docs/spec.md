@@ -421,7 +421,7 @@ A fix never changes what the code does. Where a rule cannot prove that, the find
 | tests | `spec`, `test`, `e2e-spec` | `__tests__` |
 | types | `type`, `types`, `interface`, `enum` | |
 | constants | `constant`, `constants` | |
-| functions | `util`, `mapper`, `config`, `schema` | |
+| functions | `util`, `helper`, `mapper`, `config`, `schema` | |
 
 The first role that matches, in this order, wins. A rule's `files` says where it runs: `code` for every file but tests, `tests`, or `all`.
 
@@ -486,6 +486,7 @@ These came up while I built the catalog, and I turned them down:
 - `no-enum-raw-value` needs the enums of the whole repository. The program builds an index of them before the check, in parallel with the diff, and reads only the files that contain the word `enum`.
 - Every other rule works inside one file.
 - To tell an own type from a library type, the program reads the file's imports, the `paths` of the nearest `tsconfig.json` and its local `extends`, and the `workspace:` dependencies of `package.json`.
+- `exhaustive-switch` leaves a `switch` to `tsc` when the return type makes `tsc` report a missing member. It stops doing so when the same `tsconfig.json` files turn that check off: `strictNullChecks`, or `strict` without it, is `false`, and `noImplicitReturns` is not `true`.
 - A fix is a set of text edits by position. Fixes whose edits overlap or touch wait for the next pass. After each pass the program parses and checks the file again, for at most 3 passes. It never fixes a file that does not parse. A fix keeps the file's line endings and permissions.
 - `crates/kit/Cargo.toml` pins the exact oxc version, because its API changes between versions.
 

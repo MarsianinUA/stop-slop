@@ -29,3 +29,54 @@ export class LedgerError extends Error {
     super(`${account} ${amount}: ${reason}`);
   }
 }
+
+declare function use(handler: unknown): void;
+
+function handedAndCalled(first: string, second: string, third: string): string { // expect: max-positional-params
+  return first + second + third;
+}
+
+use(handedAndCalled);
+handedAndCalled('a', 'b', 'c');
+
+export function handedAndExported(first: string, second: string, third: string): string { // expect: max-positional-params
+  return first + second + third;
+}
+
+use(handedAndExported);
+
+function unused(first: string, second: string, third: string): string { // expect: max-positional-params
+  return first + second + third;
+}
+
+// Shorthand in an object of the project itself: the object has no type, so nobody else sets the
+// signature.
+function charge(account: string, amount: number, currency: string): string { // expect: max-positional-params
+  return `${account}:${amount} ${currency}`;
+}
+
+const refund = (account: string, amount: number, currency: string): string => // expect: max-positional-params
+  `${account}:-${amount} ${currency}`;
+
+export const payments = { charge, refund };
+
+function pay(account: string, amount: number, currency: string): string { // expect: max-positional-params
+  return `${account}:${amount} ${currency}`;
+}
+
+export default { pay };
+
+export function makeShipping() {
+  function ship(order: string, address: string, carrier: string): string { // expect: max-positional-params
+    return `${order}:${address} ${carrier}`;
+  }
+  return { ship };
+}
+
+function close(order: string, reason: string, author: string): string { // expect: max-positional-params
+  return `${order}:${reason} ${author}`;
+}
+
+export class Desk {
+  readonly api = { close };
+}

@@ -1,4 +1,4 @@
-description = "A constant at the top level of a file with a class"
+description = "A constant at the top level of a file with a class, unless a decorator reads it and it is neither a literal nor a `Symbol`"
 kind = "error"
 files = "code"
 source = ["personal"]
