@@ -1,0 +1,14 @@
+description = "A run that failed, stopped early or read nothing is reported as complete, fresh or successful"
+kind = "agent"
+files = "code"
+source = ["personal"]
+message = "This code reports success for work that did not happen: the run failed in part, stopped early or read nothing, yet it answers complete, moves the freshness mark or logs that it is done. Nobody retries it, and whoever reads the data takes the gap for the truth. Report what was really done: tie the flag, the mark or the message to the count of what succeeded, and pass the failures on."
+agent = """
+Find each place where the branch adds or changes a claim that work is done: a returned flag (`isComplete`, `ok`), a saved mark (`lastSuccessAt`, `lastDataAt`, a cursor), a job status, an exit code, a success log or answer. Search the whole repository, not only the branch files, for the paths that lead to the claim and for the code that reads it. For each claim, ask what it says when:
+- every item fails: the loop catches each error, and the line after it still saves `lastDataAt = now`;
+- some items fail or are skipped, or a step before gave a fallback (`[]`, `null`, `0`) for a failure;
+- the source answers with an empty list where that is not plausible: `isComplete: failures.length === 0` is true when nothing was read;
+- the run stops early on a limit, a deadline, a page cap or a shutdown.
+It is a real case when you can name the input and the wrong claim: "every response fails validation, and the prices still count as fresh". Fix: compute the claim from what succeeded, hand the failures up, and test the failed or the empty run. A completeness flag is false after a failure or an early stop, and after an empty answer where that is not plausible. A saved mark moves only as far as the saved work reaches: when nothing was saved, leave the old mark in place rather than clear it, and never move a cursor past an item that failed. When several sources make the same claim, check each one: a guard is often added to one and missed in its neighbour.
+Leave alone: an empty result that is a true answer (a search with no match, a queue with no work: nothing to do is a success); a partial result that says it is partial; a best-effort step, such as a cache warm-up, whose failure is logged and changes no claim. When you cannot tell whether an empty answer is plausible, ask in the report instead of guessing. The `catch` that drops an error belongs to `catch-hides-cause` and `no-empty-catch`: here check only what the code claims after it.
+"""

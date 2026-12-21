@@ -1,0 +1,17 @@
+description = "One rule, such as a condition, regex, schema or mapping, is written out in several places"
+kind = "agent"
+files = "code"
+source = ["personal", "direct"]
+message = "This rule is written out in more than one place: the next change reaches one copy and misses the others, and from then on the program answers one question in two ways. Keep one copy with a name, next to the data it is about, and use it everywhere."
+agent = """
+Take each rule the branch adds or changes: a condition that decides something about the domain (when an order counts as paid), a regex, a validation schema, a mapping of one set of values to another, a formula or a rounding. Search the whole repository for a second copy, not only the branch files: the older copy usually lies in a file the branch does not touch. Search by what a copy cannot avoid: the text of the regex, the fields and enum members the condition reads, the keys of the mapping, the constants of the formula, the words of the error message. A helper that already does it counts too: `round(value * 100, 2)` by hand next to an existing `mapPercent` is a copy.
+It is a real case when a change of the rule must change both places, or one of them is wrong: one id pattern in a schema and again in two DTOs, or four copies of a UUID schema that already differ in letter case.
+Fix: keep one copy where its data lives, name it for the question it answers, and import it in the others. When the copies already differ, find out which is right before you merge them, and say so in the report. When the other copy lies outside the branch and needs more than an import and a call, leave it and name both places in the report.
+Leave alone:
+- config literals that are equal or similar by chance, such as two timeouts of 30 seconds: each is tuned on its own;
+- parallel adapters, one per provider, protocol or version, with the same shape: each follows its own outside API and changes with it. A rule of this project copied into each of them still counts;
+- code that looks alike and answers different questions, and a short idiom (`items.length === 0`, a null check);
+- a rule both sides of a boundary must hold, such as a check in the code and a constraint in the database, or two services that share no package: check only that they agree;
+- the expected value a test writes out by hand.
+Never join copies that differ on purpose with a flag or a mode: two plain copies are better.
+"""
