@@ -1851,6 +1851,25 @@ fn per_function(file: &File<'_>, answer: impl Fn(&AstNode<'_>) -> bool) -> Vec<b
 }
 
 #[test]
+fn nodes_inside_are_those_under_the_node() {
+    let text = "const before = 1;
+export class Box { run(items: string[]) { items.forEach((item) => { void item; }); } }
+const after = 2;";
+    with_file(text, |file| {
+        let nodes = file.semantic.nodes();
+        for root in nodes.iter() {
+            let inside: Vec<_> = nodes_inside(file, root.id()).map(AstNode::id).collect();
+            let expected: Vec<_> = nodes
+                .iter()
+                .filter(|node| nodes.ancestor_ids(node.id()).any(|id| id == root.id()))
+                .map(AstNode::id)
+                .collect();
+            assert_eq!(inside, expected, "{}", source(file, root));
+        }
+    });
+}
+
+#[test]
 fn signature_is_given_through_branches_fallbacks_arrays_and_accessors() {
     let text = "type Pick = (a: number, b: number) => number;
 interface Store { save(key: string): void }
@@ -1871,6 +1890,51 @@ export { one, two, three, free, Box };";
             per_function(file, |node| is_signature_given(file, node)),
             [true, true, true, true, false, false, true, true, false]
         );
+    });
+}
+
+#[test]
+fn a_function_that_is_only_handed_over_gets_its_signature_from_the_taker() {
+    let text = "declare function use(handler: unknown): void;
+declare const orders: { sort(compare: unknown): void };
+function handed(a: number) { void a; }
+use(handed);
+const byPrice = (a: number) => a;
+orders.sort(byPrice);
+function called(a: number) { void a; }
+use(called);
+called(1);
+export function shared(a: number) { void a; }
+use(shared);
+function listed(a: number) { void a; }
+export { listed };
+use(listed);
+function unused(a: number) { void a; }
+function own(a: number) { void a; }
+export const api = { own };
+function named(a: number) { void a; }
+export const provider = { useFactory: named };
+const recursive = (a: number): void => recursive(a);
+use(recursive);";
+    with_file(text, |file| {
+        assert_eq!(
+            per_function(file, |node| is_signature_given(file, node)),
+            [true, true, false, false, false, false, false, true, false]
+        );
+    });
+}
+
+#[test]
+fn names_that_hold_each_other_give_no_signature() {
+    let text = "const first = second;
+const second = first;";
+    with_file(text, |file| {
+        let nodes = file.semantic.nodes();
+        let given = nodes.iter().filter(|node| {
+            matches!(nodes.parent_kind(node.id()), AstKind::VariableDeclarator(_))
+                && is_signature_given(file, node)
+        });
+        assert_eq!(given.count(), 0);
     });
 }
 

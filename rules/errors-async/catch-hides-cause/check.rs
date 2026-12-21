@@ -10,7 +10,7 @@ pub struct Check {
     parsers: Vec<String>,
 }
 
-/// Methods that shape a text and do not fail: `JSON.parse(text.trim())`.
+/// Methods that shape a text and do not fail: `JSON.parse(text.trim())`, `new URL(text).toString()`.
 const TEXT_METHODS: &[&str] = &[
     "trim",
     "includes",
@@ -51,7 +51,7 @@ impl Rule for Check {
         if uses.contains(&Use::Whole) || self.is_probe(file, attempt.block.node_id.get()) {
             return;
         }
-        let does = inside(file, node.id()).find_map(|inner| {
+        let does = nodes_inside(file, node.id()).find_map(|inner| {
             let does = match inner.kind() {
                 AstKind::ReturnStatement(_) if uses.is_empty() => {
                     "returns without the error it caught"
@@ -75,25 +75,32 @@ impl Rule for Check {
 }
 
 impl Check {
-    /// The `try` only parses a value at hand: one call of a parser, whose arguments call nothing
-    /// but parsers and `TEXT_METHODS`. Its failure means that the text is wrong, so there is no
-    /// other cause to keep. An `await` or another call brings failures of its own.
+    /// The `try` only parses a value at hand: one call that holds every other one, each a parser or
+    /// one of `TEXT_METHODS`, and at least one a parser: `new URL(text).hostname.toLowerCase()`.
+    /// Its failure means that the text is wrong, so there is no other cause to keep. An `await` or
+    /// another call brings failures of its own.
     fn is_probe(&self, file: &File<'_>, block: NodeId) -> bool {
-        let mut calls = inside(file, block).filter_map(|node| match node.kind() {
-            AstKind::CallExpression(call) => Some((call.span, callee_name(&call.callee))),
-            AstKind::NewExpression(new) => Some((new.span, callee_name(&new.callee))),
-            _ => None,
-        });
-        // Pre-order: the outer call comes before the calls in its arguments.
-        let Some((outer, Some(name))) = calls.next() else {
-            return false;
-        };
-        self.is_parser(name)
-            && calls.all(|(span, name)| {
-                outer.contains_inclusive(span)
-                    && name.is_some_and(|name| self.is_parser(name) || TEXT_METHODS.contains(&name))
-            })
-            && !inside(file, block).any(|node| matches!(node.kind(), AstKind::AwaitExpression(_)))
+        let mut outer: Option<Span> = None;
+        let mut has_parser = false;
+        for node in nodes_inside(file, block) {
+            let (span, callee) = match node.kind() {
+                AstKind::CallExpression(call) => (call.span, &call.callee),
+                AstKind::NewExpression(new) => (new.span, &new.callee),
+                AstKind::AwaitExpression(_) => return false,
+                _ => continue,
+            };
+            // Pre-order: the outer call comes before the calls in its receiver and its arguments.
+            let is_inside = outer.get_or_insert(span).contains_inclusive(span);
+            let Some(name) = callee_name(callee).filter(|_| is_inside) else {
+                return false;
+            };
+            if self.is_parser(name) {
+                has_parser = true;
+            } else if !TEXT_METHODS.contains(&name) {
+                return false;
+            }
+        }
+        has_parser
     }
 
     fn is_parser(&self, name: &str) -> bool {
@@ -132,16 +139,6 @@ fn use_of(file: &File<'_>, reference: &AstNode<'_>) -> Option<Use> {
         }
         _ => Some(Use::Whole),
     }
-}
-
-/// The nodes under `root`: node ids follow the source in pre-order.
-fn inside<'b, 'a>(file: &'b File<'a>, root: NodeId) -> impl Iterator<Item = &'b AstNode<'a>> {
-    let nodes = file.semantic.nodes();
-    let end = nodes.get_node(root).span().end;
-    nodes
-        .iter()
-        .skip(root.index() + 1)
-        .take_while(move |node| node.span().start < end)
 }
 
 /// The statement belongs to this `catch`: not to a function inside it or to a nested `catch`.

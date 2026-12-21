@@ -1,5 +1,5 @@
 use camino::Utf8Path;
-use oxc_semantic::Semantic;
+use oxc_semantic::{AstNode, NodeId, Semantic};
 use oxc_span::{GetSpan, Span};
 
 use crate::{LineIndex, words};
@@ -97,4 +97,18 @@ pub fn file_name_has_word(file: &File<'_>, list: &[String]) -> bool {
             .flat_map(words)
             .any(|word| list.iter().any(|item| item.eq_ignore_ascii_case(word)))
     })
+}
+
+/// The nodes under `root`. Node ids follow the source in pre-order: the nodes come right after
+/// `root`, and the first one past them starts after its end.
+pub fn nodes_inside<'b, 'a>(
+    file: &'b File<'a>,
+    root: NodeId,
+) -> impl Iterator<Item = &'b AstNode<'a>> {
+    let nodes = file.semantic.nodes();
+    let end = nodes.get_node(root).span().end;
+    nodes
+        .iter()
+        .skip(root.index() + 1)
+        .take_while(move |node| node.span().start < end)
 }

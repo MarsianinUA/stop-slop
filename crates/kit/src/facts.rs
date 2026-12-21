@@ -8,6 +8,9 @@ pub trait Facts: Sync {
     fn package(&self, file: &Utf8Path) -> Option<&Package>;
     /// Keys of `paths` in the nearest `tsconfig.json`.
     fn aliases(&self, file: &Utf8Path) -> &[String];
+    /// `tsc` reports a function that can end without its `return`: no option of the nearest
+    /// `tsconfig.json` turns that off. Needs `Fact::Aliases`.
+    fn checks_returns(&self, file: &Utf8Path) -> bool;
     fn enums(&self) -> &EnumIndex;
 }
 
@@ -69,6 +72,10 @@ impl Facts for StaticFacts {
 
     fn aliases(&self, _file: &Utf8Path) -> &[String] {
         &self.aliases
+    }
+
+    fn checks_returns(&self, _file: &Utf8Path) -> bool {
+        true
     }
 
     fn enums(&self) -> &EnumIndex {
