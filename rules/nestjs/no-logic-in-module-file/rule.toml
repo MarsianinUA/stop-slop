@@ -1,0 +1,5 @@
+description = "A `useFactory` with a block body written inside a `*.module.ts`"
+kind = "error"
+files = "code"
+source = ["personal"]
+message = "This `useFactory` has a body of statements in a module file: a module is read to see what it wires together, and here a reader has to step over how one provider is built, while a test can reach that code only by booting the module. Move the provider to a `*.provider.ts` file next to its token and list it here by name; the options factory of a `forRootAsync` or `registerAsync` moves out the same way, as a function passed by name."

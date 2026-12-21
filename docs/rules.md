@@ -1,6 +1,6 @@
 # Rules
 
-All 116 rules stop-slop checks. `stop-slop rules` prints the same list, and each rule lives in its own folder under `rules/`.
+All 118 rules stop-slop checks. `stop-slop rules` prints the same list, and each rule lives in its own folder under `rules/`.
 
 - **error.** The rule is sure. After a fix, none of these may remain.
 - **candidate.** A hunch. The program flags it, the agent decides if it's a real problem, and a false one goes to the ignore list with a reason.
@@ -159,7 +159,9 @@ On only where `@nestjs/core` is a dependency.
 | [`module-exports-needed`](../rules/nestjs/module-exports-needed/rule.toml) | A Nest module exports a provider that no other module injects | agent |  |
 | [`nest-http-code`](../rules/nestjs/nest-http-code/rule.toml) | A Nest route handler without `@HttpCode(..)` | error | yes |
 | [`no-api-property-optional`](../rules/nestjs/no-api-property-optional/rule.toml) | `@ApiPropertyOptional` on a field of a response DTO | error |  |
+| [`no-global-module`](../rules/nestjs/no-global-module/rule.toml) | `@Global()` on a module | candidate |  |
 | [`no-inline-inject-token`](../rules/nestjs/no-inline-inject-token/rule.toml) | `@Inject('TOKEN')` with a string instead of a token constant | error |  |
+| [`no-logic-in-module-file`](../rules/nestjs/no-logic-in-module-file/rule.toml) | A `useFactory` with a block body written inside a `*.module.ts` | error |  |
 | [`no-redeclared-framework-enum`](../rules/nestjs/no-redeclared-framework-enum/rule.toml) | An own `HttpStatus` instead of the one Nest exports | error |  |
 | [`no-request-scope`](../rules/nestjs/no-request-scope/rule.toml) | A provider in `Scope.REQUEST` | error |  |
 | [`route-kebab-case`](../rules/nestjs/route-kebab-case/rule.toml) | A route segment of a Nest controller or handler not in kebab-case | error |  |
