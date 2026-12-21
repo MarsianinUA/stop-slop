@@ -402,7 +402,7 @@ max = 5
 
 ## Rules
 
-The program has 118 rules in 14 groups: 82 `error`, 30 `candidate` and 6 `agent`. 16 of them fix code themselves. The 12 rules of `performance` and `branching` stay off until `enabled` names them. `stop-slop rules` lists them, and so does [rules.md](rules.md); each one lives in `rules/<group>/<id>/`. The catalog is generic. It names no paths, packages or domains of one project. The ideas I turned down are in [Not checked, on purpose](#not-checked-on-purpose).
+The program has 120 rules in 14 groups: 82 `error`, 32 `candidate` and 6 `agent`. 16 of them fix code themselves. The 12 rules of `performance` and `branching` stay off until `enabled` names them. `stop-slop rules` lists them, and so does [rules.md](rules.md); each one lives in `rules/<group>/<id>/`. The catalog is generic. It names no paths, packages or domains of one project. The ideas I turned down are in [Not checked, on purpose](#not-checked-on-purpose).
 
 ### Kinds
 
@@ -440,7 +440,7 @@ Two more terms the rules use:
 | `wandering-data` | 4 | objects that travel through functions that do not use them |
 | `imports` | 6 | import order, the `node:` protocol, Node globals, path style, barrels, banned packages |
 | `config` | 3 | `process.env`, loose constants, code that special-cases the stand |
-| `errors-async` | 8 | empty catches, error classes and codes, `.then`, floating promises, `return await` |
+| `errors-async` | 10 | empty catches, hidden causes, error classes and codes, bare `Error`, `.then`, floating promises, `return await` |
 | `logs` | 2 | `console`, secrets in logs |
 | `style` | 14 | `let` and `var`, callbacks, nesting, conditions, ternaries, file layout, a few patterns from anti-slop |
 | `nestjs` | 10 | `@HttpCode`, request scope, `getOrThrow`, response DTOs, routes, inject tokens, factories in module files, global modules |

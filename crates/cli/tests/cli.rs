@@ -1252,18 +1252,39 @@ export class OrdersModule {}
 ",
     );
     let report = check(t.path(), &["check", "--all", "--json"], 1);
-    let found: Vec<(&str, u64)> = places(&report)
-        .iter()
-        .map(|&(rule, _, line, ..)| (rule, line))
-        .collect();
     assert_eq!(
-        found,
+        rule_lines(&report),
         [
             ("no-constant-in-class-file", 2),
             ("no-function-in-class-file", 3),
             ("no-logic-in-module-file", 8),
         ]
     );
+}
+
+#[test]
+fn check_reports_each_error_place_by_one_rule() {
+    for (text, expected) in [
+        (
+            "import { OrderError } from './order-error';
+export function missing(): never { throw new Error('missing'); }
+export function refused(): never { throw new OrderError('refused'); }
+",
+            [("no-bare-error", 2), ("no-inline-throw-new", 3)],
+        ),
+        (
+            "declare function load(): number;
+export function warm(): void { try { load(); } catch {} }
+export function read(): number { try { return load(); } catch { return 0; } }
+",
+            [("no-empty-catch", 2), ("catch-hides-cause", 3)],
+        ),
+    ] {
+        let t = TempRepo::new();
+        t.write("src/orders.helper.ts", text);
+        let report = check(t.path(), &["check", "--all", "--json"], 1);
+        assert_eq!(rule_lines(&report), expected);
+    }
 }
 
 #[test]
@@ -1445,6 +1466,13 @@ fn places(report: &Value) -> Vec<(&str, &str, u64, u64, Option<bool>)> {
                 finding["inHunk"].as_bool(),
             )
         })
+        .collect()
+}
+
+fn rule_lines(report: &Value) -> Vec<(&str, u64)> {
+    places(report)
+        .iter()
+        .map(|&(rule, _, line, ..)| (rule, line))
         .collect()
 }
 

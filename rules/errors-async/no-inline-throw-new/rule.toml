@@ -1,4 +1,4 @@
-description = "`throw new X(..)` outside an error factory in `errors/`"
+description = "`throw new X(..)` of any class but `Error`, `TypeError` and `RangeError` outside an error factory in `errors/`"
 kind = "candidate"
 files = "code"
 source = ["personal"]

@@ -19,13 +19,11 @@ impl Rule for Check {
         let Expression::NewExpression(new) = statement.argument.get_inner_expression() else {
             return;
         };
-        let in_factories = file
-            .path
-            .parent()
-            .is_some_and(|dirs| dirs.iter().any(|dir| self.dirs.iter().any(|d| d == dir)));
-        if !in_factories {
-            cx.report(statement.span)
-                .arg("class", one_line(new.callee.span().source_text(file.text)));
+        // `no-bare-error` reports the bare ones.
+        if bare_error(file, &new.callee).is_some() || is_under(file, &self.dirs) {
+            return;
         }
+        cx.report(statement.span)
+            .arg("class", one_line(new.callee.span().source_text(file.text)));
     }
 }

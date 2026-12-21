@@ -58,6 +58,14 @@ pub fn is_global(file: &File<'_>, expression: &Expression<'_>, name: &str) -> bo
         if id.name == name && file.semantic.is_reference_to_global_variable(id))
 }
 
+/// The global `Error`, `TypeError` or `RangeError` that `callee` names, also through assertions.
+/// The class says only that something failed: its text alone tells one failure from another.
+pub fn bare_error(file: &File<'_>, callee: &Expression<'_>) -> Option<&'static str> {
+    ["Error", "TypeError", "RangeError"]
+        .into_iter()
+        .find(|name| is_global(file, callee.get_inner_expression(), name))
+}
+
 /// The global value and its member that the expression reads by a static name, through
 /// parentheses and assertions around both: `Reflect.get`, `Reflect['get']`, `Reflect?.get` and
 /// `(Reflect as any).get` give `("Reflect", "get")`.

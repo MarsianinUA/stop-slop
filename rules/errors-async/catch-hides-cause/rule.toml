@@ -1,0 +1,11 @@
+description = "A `catch` that returns a fallback or throws a new error and drops the one it caught"
+kind = "candidate"
+files = "code"
+source = ["personal"]
+message = "This `catch` {does}: a timeout, a refused login and a bug in the code now look the same to the caller, and nothing says what really failed when somebody has to find out. Hand the caught error on: put it in the result, pass it as `cause` of the new error, or log it whole next to the fallback."
+agent = """
+Ask what can fail inside the `try` and whether anybody can learn which failure it was. If the error is lost, keep it: a new error takes it as `cause`, a partial result gets a field with it, and a fallback is logged with the whole error, not only its message. Checking the class with `instanceof` before the fallback narrows what is hidden and still hides it. Ignore the finding, with the reason, when the failure is itself the answer (a probe that asks whether a text parses or a file exists) or when the cause must not reach the caller and is already recorded elsewhere.
+"""
+
+[options]
+parsers = ["parse", "safeParse", "decode", "from", "atob", "BigInt", "URL", "RegExp"]
