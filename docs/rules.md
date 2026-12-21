@@ -2,7 +2,7 @@
 
 All 125 rules stop-slop checks. `stop-slop rules` prints the same list, and each rule lives in its own folder under `rules/`.
 
-- **error.** The rule is sure. After a fix, none of these may remain.
+- **error.** The rule is sure. Fix it: only my word, a project convention or an outside contract can put one on the ignore list.
 - **candidate.** A hunch. The program flags it, the agent decides if it's a real problem, and a false one goes to the ignore list with a reason.
 - **agent.** The program can't see it, so the agent checks it by hand.
 - **Fix.** A "yes" means the program fixes it itself, without changing what the code does.

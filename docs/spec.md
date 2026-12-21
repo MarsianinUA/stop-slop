@@ -26,20 +26,20 @@ The skill has four branches, and each run takes one: fix the user's branch, meas
 
 ### Fix your branch
 
-The agent fixes everything at once, with no approval step. The run ends when `check` is clean, with no `error` left and every `candidate` either fixed or ignored with a reason. A `performance` or `branching` fix the project's tests reject is the exception: it is reverted, and its finding goes to the report.
+The agent fixes everything at once, with no approval step. The run ends when `check` is clean, with every `error` fixed or ignored on a [basis](#exceptions), and every `candidate` either fixed or ignored with a reason. What stays open goes to the report: a `performance` or `branching` fix the project's tests reject, which is reverted, and an `error` the agent believes is wrong but has no basis to ignore.
 
 1. `git fetch`, so the base is fresh. With no remote, or when the fetch fails, the run goes on and the report says so.
 2. `stop-slop check --json`. The agent keeps this first list for the report, outside the repository. Its `inHunk` tells the user's own lines from cleanup in old code. Its `rules` hold the rules of the findings and the active `agent` rules.
 3. The agent reads the project's conventions, see [Project conventions win](#project-conventions-win).
 4. `stop-slop check --fix --json`. The program applies its safe fixes and prints what is left.
 5. The agent goes through the findings:
-   - it fixes an `error` as its rule's `message` says and the rule's `agent` text advises;
+   - it fixes an `error` as its rule's `message` says and the rule's `agent` text advises. One it believes is wrong stays open as a question to the user, unless it has a [basis](#exceptions) to ignore it;
    - it judges a `candidate`, which is a heuristic, by the rule's `agent` hint. It fixes a real problem and ignores a false one at the end, with a reason;
    - it fixes a `parse-error` when the branch broke the syntax, and reports it otherwise.
 
    When a fix needs something the repository lacks, such as a logger or a config service, the agent makes the smallest change that meets the rule and says so. Moving or renaming a file or an exported name reaches other files. The agent updates every import and use, and lists those files in the report.
 6. The agent checks each `agent` rule with `active: true` itself, in the branch files its `files` covers.
-7. `check --fix --json` again. While an `error` or an undecided `candidate` remains, the agent goes back to step 5. Then it puts each candidate it judged fine into the exception list with `stop-slop ignore <fingerprint> --reason "..."`. Ignoring comes last, because editing the flagged code changes its fingerprint.
+7. `check --fix --json` again. While an `error` it can fix or an undecided `candidate` remains, the agent goes back to step 5. Then it puts each candidate it judged fine into the exception list with `stop-slop ignore <fingerprint> --reason "..."`, and each `error` that has a basis with `--basis` as well. Ignoring comes last, because editing the flagged code changes its fingerprint.
 8. If the project uses `prettier`, `biome` or `dprint`, the agent runs it on the changed files. Then `check` runs once more and stays clean.
 9. The agent runs the `typecheck` and `lint` scripts of `package.json`, if they exist. After a fix of a `performance` or `branching` finding, it runs the `test` script too. A fix the tests reject is reverted, and its finding stays open.
 10. The agent leaves the commit to the user. The report gives:
@@ -47,7 +47,8 @@ The agent fixes everything at once, with no approval step. The run ends when `ch
     - the fixes in the user's own lines, by rule;
     - the cleanup in old code, by file and line, so the user can commit it apart;
     - the files that renames and moves touched;
-    - every ignored finding with its reason, and every rule a convention turned off;
+    - every ignored `error` with its basis and reason, and each `error` left open as a question;
+    - every ignored `candidate` with its reason, and every rule a convention turned off;
     - the formatter, `typecheck`, `lint` and `test` results, and each `performance` or `branching` fix the tests rejected.
 
 The fix also measures itself on [the stand](#the-stand) when the user asks for it, or when the repository has a stand file: then the user set the stand up for it.
@@ -192,7 +193,7 @@ Each finding gets `inHunk`, which says whether the branch changed its first line
 |---|---|
 | `stop-slop check [flags]` | Checks the files of the branch. |
 | `stop-slop hook` | The hook, see [The hook](#the-hook). |
-| `stop-slop ignore <fingerprint> --reason "..." [--base <ref>]` | Adds an exception. It finds the file itself by checking the branch again; `--base` works as in `check`. A fingerprint found in several files gets one entry per file. An unknown fingerprint is an error. |
+| `stop-slop ignore <fingerprint> --reason "..." [--basis owner\|convention\|contract] [--base <ref>]` | Adds an exception. It finds the file itself by checking the branch again; `--base` works as in `check`. A fingerprint found in several files gets one entry per file. An unknown fingerprint is refused, and so is an `error` or a `parse-error` without `--basis`, see [Exceptions](#exceptions). |
 | `stop-slop enable` | Turns the hook on in this repository. |
 | `stop-slop disable` | Turns the hook off; exceptions and settings stay. |
 | `stop-slop rules [--json [--pretty]]` | Lists the rules. `--pretty` works as in `check`. |
@@ -215,11 +216,11 @@ Exit codes:
 
 - `0`: nothing found;
 - `1`: `check` found something, of any kind; `hot` listed a function, or found no coverage in a report while the branch has files outside tests;
-- `2`: the program refused its input: a bad flag, a bad `config.toml` or `ignore.json`, an unknown base or revision, a path of `--files` that does not exist, is a folder or lies outside the repository, a `package.json` or `tsconfig.json` that does not parse, a fingerprint `ignore` does not find, a run outside a git repository, `--pr` without `gh` or for a pull request `gh` does not find, a pull request that moved while `--pr` fetched it, or a `report.json` of `hot` that does not read, has another `schemaVersion` or a head tree this repository does not have;
+- `2`: the program refused its input: a bad flag, a bad `config.toml` or `ignore.json`, an unknown base or revision, a path of `--files` that does not exist, is a folder or lies outside the repository, a `package.json` or `tsconfig.json` that does not parse, a fingerprint `ignore` does not find, an `error` or a `parse-error` that `ignore` gets without `--basis`, a run outside a git repository, `--pr` without `gh` or for a pull request `gh` does not find, a pull request that moved while `--pr` fetched it, or a `report.json` of `hot` that does not read, has another `schemaVersion` or a head tree this repository does not have;
 - `3`: the program itself broke: git failed in a way the program does not expect or did not start, or reading or writing a file failed;
 - `130`: Ctrl+C stopped it.
 
-On 2 and 3, stderr says why and ends with a `next: <command>` line for each command that helps, such as `next: stop-slop check --base <ref> --json` when there is no base. Without a base, `ignore` names `stop-slop ignore <fingerprint> --reason "<reason>" --base <ref>` and `hot` names `stop-slop hot <report.json> --base <ref> --json`. With `--json`, `check`, `hot` and `rules` print a [failure line](#json-output-of-check) instead of their JSON.
+On 2 and 3, stderr says why and ends with a `next: <command>` line for each command that helps, such as `next: stop-slop check --base <ref> --json` when there is no base. Without a base, `ignore` names `stop-slop ignore <fingerprint> --reason "<reason>" --base <ref>`, with `--basis` when it was given, and `hot` names `stop-slop hot <report.json> --base <ref> --json`. When `ignore` refuses a finding for the missing `--basis`, it names the command with `--basis`, and with `--base` when it was given. With `--json`, `check`, `hot` and `rules` print a [failure line](#json-output-of-check) instead of their JSON.
 
 The hook is the exception. It exits with 2 on errors found and on any failure, because the agent reads a hook's stderr only on 2.
 
@@ -286,7 +287,7 @@ On exit 2 and 3, `check --json` prints one line instead, even with `--pretty`, a
 {"failure": {"phase": "base", "cause": "base `dev` is not a commit"}, "next": ["stop-slop check --base <ref> --json"]}
 ```
 
-- `phase` names the step that failed: `args` (the flags), `repo` (git, the disk, the repository and `--rev`), `base`, `pr` (`gh` and a pull request that moved, under `--pr`), `files` (a path of `--files`), `project` (`package.json` and `tsconfig.json`), `config` (a rule, option or group that `config.toml` names), `state` (the marker, `ignore.json` and a `config.toml` that does not parse), `fingerprint` or `report` (the `report.json` of `hot`).
+- `phase` names the step that failed: `args` (the flags), `repo` (git, the disk, the repository and `--rev`), `base`, `pr` (`gh` and a pull request that moved, under `--pr`), `files` (a path of `--files`), `project` (`package.json` and `tsconfig.json`), `config` (a rule, option or group that `config.toml` names), `state` (the marker, `ignore.json` and a `config.toml` that does not parse), `fingerprint`, `basis` (an `error` or a `parse-error` that `ignore` gets without `--basis`) or `report` (the `report.json` of `hot`).
 - `cause` is the error of stderr on one line.
 - `next` holds the commands of the `next:` lines and is empty when no command helps.
 
@@ -374,8 +375,9 @@ Every other exception goes into `ignore.json`:
     "fingerprint": "no-boolean-param:8c21e0",
     "rule": "no-boolean-param",
     "file": "src/cache/cache.service.ts",
-    "reason": "Signature fixed by the Nest interface it implements.",
-    "added": "2026-10-13"
+    "reason": "Signature fixed by CacheOptionsFactory of @nestjs/cache-manager.",
+    "added": "2026-10-13",
+    "basis": "contract"
   }
 ]
 ```
@@ -383,7 +385,14 @@ Every other exception goes into `ignore.json`:
 - A fingerprint is the rule id, a colon and six hex digits of a hash over the finding's source text and the name of the function around it. The line number is not part of it, so code added above does not break an exception. Editing the flagged code, or renaming its function, gives a new fingerprint.
 - The function is the innermost named one: a function, a method, or a field, property or variable that holds a function. A finding inside an anonymous callback takes the name of the function outside.
 - Two identical places in one function share a fingerprint, so one exception covers both.
-- An exception applies to a (file, fingerprint) pair. `ignore` on a pair already in the list replaces its reason and date.
+- `ignore` refuses an `error` or a `parse-error` without `--basis`, exits with 2 and writes nothing. The basis says what the reason rests on:
+  - `owner`: the owner of the code said so. The reason quotes them.
+  - `convention`: a convention file of the project allows it. The reason names the file and section.
+  - `contract`: code outside the project forces it, such as the signature of a framework callback, the type of a library or the words of an outside API. The reason names that type or API.
+
+  A plan, a review or a comment written by an agent is no basis. The program cannot check the claim: it makes the agent state one, and the report shows it to the owner. A `candidate` needs no basis and may have one.
+- Entries without `basis` from before the flag keep working, for an `error` too. An older `stop-slop` refuses an `ignore.json` that has a `basis`, so update every copy of the program at once.
+- An exception applies to a (file, fingerprint) pair. `ignore` on a pair already in the list replaces its reason, date and basis. The old basis does not carry over to the new reason, so an `error` or a `parse-error` needs `--basis` again, and a `candidate` ignored again without the flag has none.
 
 ### config.toml
 
@@ -406,7 +415,7 @@ The program has 125 rules in 14 groups: 83 `error`, 33 `candidate` and 9 `agent`
 
 ### Kinds
 
-- **error.** The rule is exact. After the agent's fixes, none may remain.
+- **error.** The rule is exact. After the agent's fixes, none may remain but the ones ignored on a [basis](#exceptions) and the ones the report asks the user about.
 - **candidate.** A heuristic. The program finds a candidate and the agent decides whether it is a problem. A false one goes into `ignore.json` with a reason, so a run still ends at zero.
 - **agent.** The program cannot check it. The rule is only a `rule.toml`, and the agent checks it from its `agent` text.
 

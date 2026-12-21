@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use state::{Config, IgnoreEntry, State, StateError};
+use state::{Basis, Config, IgnoreEntry, State, StateError};
 use tempfile::TempDir;
 
 fn folder(temp: &TempDir) -> PathBuf {
@@ -16,6 +16,7 @@ fn entry(file: &str, fingerprint: &str, reason: &str) -> IgnoreEntry {
         file: file.into(),
         reason: reason.to_owned(),
         added: "2026-10-15".to_owned(),
+        basis: None,
     }
 }
 
@@ -199,6 +200,7 @@ fn broken_ignore_json_gives_the_path_and_the_line() {
     let state = State::open(temp.path());
     let path = folder(&temp).join("ignore.json");
     let extra = "[\n{\"fingerprint\":\"x:1\",\"rule\":\"x\",\"file\":\"a.ts\",\"reason\":\"r\",\"added\":\"d\",\n\"extra\": 1}\n]";
+    let basis = "[\n{\"fingerprint\":\"x:1\",\"rule\":\"x\",\"file\":\"a.ts\",\"reason\":\"r\",\"added\":\"d\",\"basis\":\"plan\"}\n]";
     let cases = [
         ("[\n  {\"fingerprint\": ", 2, ""),
         (extra, 3, "extra"),
@@ -207,6 +209,7 @@ fn broken_ignore_json_gives_the_path_and_the_line() {
             3,
             "`file`",
         ),
+        (basis, 2, "`plan`"),
         ("{}", 1, ""),
     ];
     for (text, line, part) in cases {
@@ -248,6 +251,24 @@ fn ignore_json_edited_by_hand_is_read_and_rewritten_plain() {
         "{text:?}"
     );
     assert_eq!(state.ignores().unwrap(), [e1, e2]);
+}
+
+#[test]
+fn ignore_json_names_the_basis_of_an_entry() {
+    let temp = TempDir::new().unwrap();
+    let state = State::open(temp.path());
+    for (basis, name) in [
+        (Basis::Owner, "owner"),
+        (Basis::Convention, "convention"),
+        (Basis::Contract, "contract"),
+    ] {
+        let mut a = entry("src/a.ts", "x:111111", "r");
+        a.basis = Some(basis);
+        state.add_ignore(vec![a.clone()]).unwrap();
+        let text = fs::read_to_string(folder(&temp).join("ignore.json")).unwrap();
+        assert!(text.contains(&format!("\"basis\": \"{name}\"")), "{text}");
+        assert_eq!(state.ignores().unwrap(), [a]);
+    }
 }
 
 #[test]

@@ -7,7 +7,7 @@ use std::process::{Command, Output, Stdio};
 use kit::RuleMeta;
 use rules::RULESET;
 use serde_json::{Value, json};
-use state::{IgnoreEntry, State};
+use state::{Basis, IgnoreEntry, State};
 use testkit::TempRepo;
 
 const EXE: &str = env!("CARGO_BIN_EXE_stop-slop");
@@ -738,6 +738,7 @@ fn check_drops_ignored_findings_and_disabled_rules() {
             file: "src/one.constants.ts".into(),
             reason: "test".into(),
             added: "2026-10-15".into(),
+            basis: None,
         }])
         .expect("write ignore.json");
     assert_eq!(
@@ -883,6 +884,19 @@ fn json_prints_one_failure_line_with_the_phase_and_next_on_2_and_3() {
     let out = run(lone.path(), &["ignore", "no-any:000000", "--reason", "r"]);
     assert_eq!(code(&out), 2, "{}", stderr(&out));
     let next = "next: stop-slop ignore <fingerprint> --reason \"<reason>\" --base <ref>\n";
+    assert!(stderr(&out).ends_with(next), "{}", stderr(&out));
+    let out = run(
+        lone.path(),
+        &[
+            "ignore",
+            "no-any:000000",
+            "--reason",
+            "r",
+            "--basis",
+            "owner",
+        ],
+    );
+    let next = "next: stop-slop ignore <fingerprint> --reason \"<reason>\" --basis <owner|convention|contract> --base <ref>\n";
     assert!(stderr(&out).ends_with(next), "{}", stderr(&out));
     let (_dir, report) = report_of(&lone, |_| {});
     let report = report.to_str().expect("a UTF-8 temp path");
@@ -2035,7 +2049,17 @@ fn ignore_writes_an_entry_with_the_file_and_the_rule() {
         "src/keep.constants.ts",
     );
 
-    let out = run(t.path(), &["ignore", &fp, "--reason", "boundary type"]);
+    let out = run(
+        t.path(),
+        &[
+            "ignore",
+            &fp,
+            "--reason",
+            "boundary type",
+            "--basis",
+            "owner",
+        ],
+    );
     assert_eq!(code(&out), 0, "{}", stderr(&out));
     assert_eq!(
         stdout(&out),
@@ -2048,6 +2072,7 @@ fn ignore_writes_an_entry_with_the_file_and_the_rule() {
     assert_eq!(entry.rule, "no-any");
     assert_eq!(entry.file, "src/keep.constants.ts");
     assert_eq!(entry.reason, "boundary type");
+    assert_eq!(entry.basis, Some(Basis::Owner));
     let added = &entry.added;
     let is_date = added.len() == 10
         && added.char_indices().all(|(i, c)| match i {
@@ -2081,29 +2106,121 @@ fn ignore_writes_an_entry_per_file_and_replaces_it_again() {
         "todo-owner",
         "src/one.constants.ts",
     );
-    let entries = |t: &TempRepo| -> Vec<(String, String, String)> {
+    let entries = |t: &TempRepo| -> Vec<(String, String, String, Option<Basis>)> {
         ignore_file(t)
             .into_iter()
-            .map(|entry| (entry.file.into_string(), entry.rule, entry.reason))
+            .map(|entry| {
+                (
+                    entry.file.into_string(),
+                    entry.rule,
+                    entry.reason,
+                    entry.basis,
+                )
+            })
             .collect()
     };
-    let expected = |reason: &str| {
+    let expected = |reason: &str, basis: Basis| {
         ["src/one.constants.ts", "src/two.constants.ts"]
-            .map(|file| (file.into(), "todo-owner".into(), reason.into()))
+            .map(|file| (file.into(), "todo-owner".into(), reason.into(), Some(basis)))
     };
 
-    let out = run(t.path(), &["ignore", &fp, "--reason", "r"]);
+    let out = run(
+        t.path(),
+        &["ignore", &fp, "--reason", "r", "--basis", "convention"],
+    );
     assert_eq!(code(&out), 0, "{}", stderr(&out));
     assert_eq!(
         stdout(&out),
         format!("ignored {fp} src/one.constants.ts\nignored {fp} src/two.constants.ts\n")
     );
-    assert_eq!(entries(&t), expected("r"));
+    assert_eq!(entries(&t), expected("r", Basis::Convention));
     assert!(findings(&check(t.path(), &args, 0)).is_empty());
 
+    // The old basis does not vouch for a new reason: the refusal leaves the entries as they were.
     let out = run(t.path(), &["ignore", &fp, "--reason", "second"]);
+    assert_eq!(code(&out), 2, "{}", stdout(&out));
+    assert_eq!(entries(&t), expected("r", Basis::Convention));
+
+    let out = run(
+        t.path(),
+        &["ignore", &fp, "--reason", "second", "--basis", "contract"],
+    );
     assert_eq!(code(&out), 0, "{}", stderr(&out));
-    assert_eq!(entries(&t), expected("second"));
+    assert_eq!(entries(&t), expected("second", Basis::Contract));
+}
+
+#[test]
+fn ignore_of_an_error_needs_a_basis() {
+    let t = TempRepo::new();
+    t.write("src/m.constants.ts", "export const MAIN = 1;\n")
+        .commit("main");
+    let file = "src/order.constants.ts";
+    // `no-any`, an error, and `unit-in-name`, a candidate.
+    let text = "export const TOTAL: any = 1;\nexport const TIMEOUT = 5000;\n";
+    let broken = "src/broken.constants.ts";
+    t.branch("feat")
+        .write(file, text)
+        .write(broken, "export const = 1;\n")
+        .commit("feat");
+    let args = ["check", "--base", "main", "--json"];
+    let report = check(t.path(), &args, 1);
+    let error = fingerprint(&report, "no-any", file);
+    let parse_error = fingerprint(&report, "parse-error", broken);
+    let candidate = fingerprint(&report, "unit-in-name", file);
+
+    let out = run(t.path(), &["ignore", &error, "--reason", "r"]);
+    assert_eq!(code(&out), 2, "{}", stdout(&out));
+    assert_eq!(stdout(&out), "");
+    let text = stderr(&out);
+    for part in [
+        "`no-any` is an error",
+        "`--basis owner`",
+        "`--basis convention`",
+        "`--basis contract`",
+    ] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+    let next = "\nnext: stop-slop ignore <fingerprint> --reason \"<reason>\" --basis <owner|convention|contract>\n";
+    assert!(text.ends_with(next), "{text}");
+    assert!(!t.path().join(".git/info/stop-slop/ignore.json").exists());
+
+    let out = run(t.path(), &["ignore", &parse_error, "--reason", "r"]);
+    assert_eq!(code(&out), 2, "{}", stdout(&out));
+    let text = stderr(&out);
+    assert!(text.contains("`parse-error` is an error"), "{text}");
+    assert!(!t.path().join(".git/info/stop-slop/ignore.json").exists());
+
+    // Without the `--base` the user gave, the next command could be refused for the missing base.
+    let with_base = ["ignore", &error, "--reason", "r", "--base", "main"];
+    let text = stderr(&run(t.path(), &with_base));
+    let next = "\nnext: stop-slop ignore <fingerprint> --reason \"<reason>\" --basis <owner|convention|contract> --base <ref>\n";
+    assert!(text.ends_with(next), "{text}");
+
+    let out = run(
+        t.path(),
+        &["ignore", &error, "--reason", "r", "--basis", "plan"],
+    );
+    assert_eq!(code(&out), 2, "{}", stdout(&out));
+
+    let out = run(t.path(), &["ignore", &candidate, "--reason", "r"]);
+    assert_eq!(code(&out), 0, "{}", stderr(&out));
+    let bases: Vec<_> = ignore_file(&t).iter().map(|entry| entry.basis).collect();
+    assert_eq!(bases, [None]);
+    assert_eq!(
+        rules_of(&check(t.path(), &args, 1)),
+        ["parse-error", "no-any"]
+    );
+
+    let contract = [
+        "ignore",
+        &parse_error,
+        "--reason",
+        "r",
+        "--basis",
+        "contract",
+    ];
+    assert_eq!(code(&run(t.path(), &contract)), 0);
+    assert_eq!(rules_of(&check(t.path(), &args, 1)), ["no-any"]);
 }
 
 /// The `any` of `src/old.constants.ts` is inside a function, so its fingerprint differs from the one
@@ -2172,7 +2289,9 @@ fn ignore_with_a_base_checks_the_files_from_it() {
     );
     let out = run(
         t.path(),
-        &["ignore", &fp, "--reason", "r", "--base", "main"],
+        &[
+            "ignore", &fp, "--reason", "r", "--basis", "owner", "--base", "main",
+        ],
     );
     assert_eq!(code(&out), 0, "{}", stderr(&out));
     assert_eq!(ignore_file(&t).len(), 1);
@@ -2197,7 +2316,9 @@ fn ignore_with_a_base_checks_the_files_from_it() {
     assert_eq!(code(&out), 2, "{}", stdout(&out));
     let out = run(
         t.path(),
-        &["ignore", &fp, "--reason", "r", "--base", "main~1"],
+        &[
+            "ignore", &fp, "--reason", "r", "--basis", "owner", "--base", "main~1",
+        ],
     );
     assert_eq!(code(&out), 0, "{}", stderr(&out));
     let files: Vec<String> = ignore_file(&t)
