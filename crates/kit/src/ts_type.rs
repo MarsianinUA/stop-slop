@@ -574,3 +574,37 @@ pub fn is_boolean_parameter(parameter: &FormalParameter<'_>) -> bool {
         ),
     }
 }
+
+/// The text of a string literal type: `card` of `'card'`.
+pub fn string_literal_type<'a>(ty: &TSType<'a>) -> Option<&'a str> {
+    let TSType::TSLiteralType(literal) = ty else {
+        return None;
+    };
+    match &literal.literal {
+        TSLiteral::StringLiteral(text) => Some(text.value.as_str()),
+        _ => None,
+    }
+}
+
+/// Inside the second argument of `Extract` or `Exclude`: the words are those of the type it picks
+/// from, and a member of an own enum matches none of them.
+pub fn is_union_selector(file: &File<'_>, union: &AstNode<'_>) -> bool {
+    file.semantic
+        .nodes()
+        .ancestor_kinds(union.id())
+        .any(|kind| {
+            let AstKind::TSTypeReference(reference) = kind else {
+                return false;
+            };
+            let TSTypeName::IdentifierReference(id) = &reference.type_name else {
+                return false;
+            };
+            matches!(id.name.as_str(), "Extract" | "Exclude")
+                && file.semantic.is_reference_to_global_variable(id)
+                && reference
+                    .type_arguments
+                    .as_ref()
+                    .and_then(|arguments| arguments.params.get(1))
+                    .is_some_and(|selector| selector.span().contains_inclusive(union.span()))
+        })
+}

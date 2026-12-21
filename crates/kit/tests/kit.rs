@@ -1851,6 +1851,25 @@ fn per_function(file: &File<'_>, answer: impl Fn(&AstNode<'_>) -> bool) -> Vec<b
 }
 
 #[test]
+fn a_union_selector_is_inside_the_second_argument_of_the_lib_extract_and_exclude() {
+    let text = "import type { Extract as Own } from './own';
+type Picked = Extract<Event, 'a' | 'b'>;
+type Nested = Exclude<Event, { type: 'c' | 'd' }>;
+type From = Exclude<'e' | 'f', 'e'>;
+type Other = Own<Event, 'g' | 'h'>;
+type Plain = 'i' | 'j';";
+    with_file(text, |file| {
+        let nodes = file.semantic.nodes().iter();
+        let selectors: Vec<&str> = nodes
+            .filter(|node| matches!(node.kind(), AstKind::TSUnionType(_)))
+            .filter(|node| is_union_selector(file, node))
+            .map(|node| source(file, node))
+            .collect();
+        assert_eq!(selectors, ["'a' | 'b'", "'c' | 'd'"]);
+    });
+}
+
+#[test]
 fn nodes_inside_are_those_under_the_node() {
     let text = "const before = 1;
 export class Box { run(items: string[]) { items.forEach((item) => { void item; }); } }

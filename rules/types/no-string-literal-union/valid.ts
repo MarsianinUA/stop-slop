@@ -1,16 +1,9 @@
 import type { ProviderEvent } from 'provider-sdk';
 import type { SetRequired } from 'type-fest';
 
-import type { Card, Invoice } from './payment.types';
-
 enum Field {
   Sku = 'sku',
   Price = 'price',
-}
-
-enum PaymentKind {
-  Card = 'card',
-  Invoice = 'invoice',
 }
 
 const SORT_ORDERS = ['asc', 'desc'] as const;
@@ -21,10 +14,8 @@ type Level = 1 | 2 | 3;
 type Single = 'only';
 type Prefixed = `id-${string}`;
 type Keys = keyof { a: 1; b: 2 };
-type Payment = { kind: PaymentKind.Card } | { kind: PaymentKind.Invoice };
-type Imported = Card | Invoice;
-type Tagged = { kind: 'card'; last4: string } | { number: string };
-type Reply = { jsonrpc: '2.0'; result: string } | { jsonrpc: '2.0'; error: string };
+// The tag of a variant, which `no-string-discriminant` reports.
+type Payment = { kind: 'card' } | { kind: 'invoice' };
 interface Row { id: string; name: string; phase: SortOrder }
 
 // Pieces of a text to match, not a set of values.
@@ -38,7 +29,6 @@ type Rest = Omit<Row, 'id' | 'name'>;
 type Known = Extract<keyof Row, 'id' | 'name'>;
 type Others = Exclude<keyof Row, 'id' | 'name'>;
 // The words of the type it picks from: a member of an own enum would match none of them.
-type Ended = Extract<ProviderEvent, { type: 'done' } | { type: 'failed' }>;
 type Going = Exclude<ProviderEvent, { type: 'done' | 'failed' }>;
 interface Named extends Pick<Row, 'id' | 'name'> { title: string }
 type MakeOptional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
@@ -60,4 +50,4 @@ function pick(row: Row): Pick<Row, 'phase'> {
 }
 
 export { Entry, Field, SORT_ORDERS, pick, read };
-export type { Cell, Code, Copy, Ended, Going, Imported, Integer, Keys, Known, Level, Named, NamedRow, Others, Payment, Prefixed, Reply, Rest, Row, RowDraft, Single, SortOrder, Status, Tagged, TextColumn, Trimmed };
+export type { Cell, Code, Copy, Going, Integer, Keys, Known, Level, Named, NamedRow, Others, Payment, Prefixed, Rest, Row, RowDraft, Single, SortOrder, Status, TextColumn, Trimmed };
