@@ -1,6 +1,6 @@
 # Rules
 
-All 120 rules stop-slop checks. `stop-slop rules` prints the same list, and each rule lives in its own folder under `rules/`.
+All 121 rules stop-slop checks. `stop-slop rules` prints the same list, and each rule lives in its own folder under `rules/`.
 
 - **error.** The rule is sure. After a fix, none of these may remain.
 - **candidate.** A hunch. The program flags it, the agent decides if it's a real problem, and a false one goes to the ignore list with a reason.
@@ -24,7 +24,7 @@ How to write types and where to keep them.
 | [`no-optional-and-null`](../rules/types/no-optional-and-null/rule.toml) | `field?: T \| null`: a field that is both optional and nullable | error |  |
 | [`no-optional-in-emitted`](../rules/types/no-optional-in-emitted/rule.toml) | An optional `?:` field in a shape the service sends out: a response, DTO, view or row | candidate |  |
 | [`no-own-type-reshaping`](../rules/types/no-own-type-reshaping/rule.toml) | `Omit`, `Pick`, `Partial` and other reshaping of a type of this project, or `Own & { ... }` in place | error |  |
-| [`no-string-literal-union`](../rules/types/no-string-literal-union/rule.toml) | `type Field = 'sku' \| 'price'` instead of an enum | error |  |
+| [`no-string-literal-union`](../rules/types/no-string-literal-union/rule.toml) | A set of values spelled as raw strings instead of an enum: `'sku' \| 'price'` in any type, or `kind: 'card'` in the members of a union | error |  |
 | [`no-trivial-annotation`](../rules/types/no-trivial-annotation/rule.toml) | A type annotation the value already gives, like `const count: number = 5` or `const repo: Repo = new Repo()` | error | yes |
 | [`no-type-in-constants-file`](../rules/types/no-type-in-constants-file/rule.toml) | A type or interface in a constants file | error |  |
 | [`no-unexplained-as`](../rules/types/no-unexplained-as/rule.toml) | `value as T` without a `// SAFETY:` comment; `as const` is fine | error |  |
@@ -32,6 +32,7 @@ How to write types and where to keep them.
 | [`no-widen-then-assert`](../rules/types/no-widen-then-assert/rule.toml) | A value widened to `unknown`, then narrowed back with `as` | error |  |
 | [`prefer-nullish-coalescing`](../rules/types/prefer-nullish-coalescing/rule.toml) | `value \|\| default` where `??` keeps a real `0`, `''` or `false` | candidate |  |
 | [`prefer-readonly`](../rules/types/prefer-readonly/rule.toml) | A private field that only the constructor sets, without `readonly` | error | yes |
+| [`text-without-bounds`](../rules/types/text-without-bounds/rule.toml) | A free text input such as `name` or `comment` with no check for blank text and the null character: `z.string()`, `.min(1).max(80)`, `@IsString()` | candidate |  |
 
 ## Naming
 

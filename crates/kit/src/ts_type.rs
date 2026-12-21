@@ -511,7 +511,7 @@ pub fn is_option_key<'a>(file: &File<'a>, parameter: &'a FormalParameter<'a>, ke
     if ty.is_some_and(|ty| lib_type(file, ty, "Partial").is_some()) {
         return true;
     }
-    ty.and_then(|ty| members(file, unwrapped_type(file, ty)))
+    ty.and_then(|ty| type_members(file, unwrapped_type(file, ty)))
         .and_then(|members| {
             members.iter().find_map(|member| match member {
                 TSSignature::TSPropertySignature(property)
@@ -525,7 +525,9 @@ pub fn is_option_key<'a>(file: &File<'a>, parameter: &'a FormalParameter<'a>, ke
         .unwrap_or(parameter.optional || parameter.initializer.is_some())
 }
 
-fn members<'a>(file: &File<'a>, ty: &'a TSType<'a>) -> Option<&'a [TSSignature<'a>]> {
+/// The members of a type literal, or of the interface or type literal alias of this file that the
+/// type names. `None` for an imported type and any other shape.
+pub fn type_members<'a>(file: &File<'a>, ty: &'a TSType<'a>) -> Option<&'a [TSSignature<'a>]> {
     let TSType::TSTypeReference(reference) = ty else {
         return literal_members(ty);
     };

@@ -64,7 +64,7 @@ pub use ts_type::{
     is_boolean_parameter, is_boolean_type, is_const_assertion, is_global, is_known_array,
     is_known_value, is_literal_value, is_nullable, is_open_key, is_option_key, keeps_primitive,
     lib_type, narrows_to_literal, outer_assertion, relies_on_wide_type, static_text,
-    type_assertion, unwrapped_type,
+    type_assertion, type_members, unwrapped_type,
 };
 
 pub mod oxc {
@@ -92,7 +92,7 @@ pub mod prelude {
         member_write, module_source, mutator_call, narrows_to_literal, nest_role, one_line,
         opens_region, outer_assertion, package_name, private_member, related_symbols,
         relies_on_wide_type, rename, returns_promise, start_after_decorators, static_text,
-        this_class, top_bindings, top_classes, type_assertion, unwrapped_type, words,
+        this_class, top_bindings, top_classes, type_assertion, type_members, unwrapped_type, words,
     };
     pub use oxc_allocator::Allocator;
     pub use oxc_ast::{AstKind, AstType};

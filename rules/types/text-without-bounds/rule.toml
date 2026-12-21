@@ -1,0 +1,11 @@
+description = "A free text input such as `name` or `comment` with no check for blank text and the null character: `z.string()`, `.min(1).max(80)`, `@IsString()`"
+kind = "candidate"
+files = "code"
+source = ["personal"]
+message = "`{name}` takes text without a check for blanks and the null character: a line of spaces is saved as if it said something, and Postgres refuses `\\u0000`, so the caller gets a server error for its own bad input. Trim the text and refuse an empty one, and refuse the null character with a pattern or a refinement. A length limit stops neither."
+agent = """
+Ask who writes this text. When a user, a model or another service can send anything, refuse the null character at the input: `.refine((text) => !text.includes('\\u0000'))`, `@NotContains('\\u0000')`. Refuse a blank text too where the field must say something, by trimming before the length check: `.trim().min(1)`. When several fields need the same checks, give them one shared schema. Ignore the finding, with the reason, when the text comes from a source that already refuses both, or when it is never stored or shown.
+"""
+
+[options]
+fields = ["name", "label", "comment", "body", "symbol", "title", "text", "reason", "note", "description"]

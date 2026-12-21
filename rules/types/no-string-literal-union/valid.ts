@@ -1,6 +1,13 @@
+import type { Card, Invoice } from './payment.types';
+
 enum Field {
   Sku = 'sku',
   Price = 'price',
+}
+
+enum PaymentKind {
+  Card = 'card',
+  Invoice = 'invoice',
 }
 
 const SORT_ORDERS = ['asc', 'desc'] as const;
@@ -11,13 +18,27 @@ type Level = 1 | 2 | 3;
 type Single = 'only';
 type Prefixed = `id-${string}`;
 type Keys = keyof { a: 1; b: 2 };
-type Payment = { kind: 'card' } | { kind: 'invoice' };
-interface Row { phase: 'backfill' | 'live' }
+type Payment = { kind: PaymentKind.Card } | { kind: PaymentKind.Invoice };
+type Imported = Card | Invoice;
+type Tagged = { kind: 'card'; last4: string } | { number: string };
+type Reply = { jsonrpc: '2.0'; result: string } | { jsonrpc: '2.0'; error: string };
+interface Row { id: string; name: string; phase: SortOrder }
 
-function pick(row: Row, mode: 'peek' | 'charge'): Pick<Row, 'phase'> {
-  void mode;
+// Keys of another type, not a set of values.
+type Cell = Row['id' | 'name'];
+type Copy = { [K in 'id' | 'name']: Row[K] };
+type Rest = Omit<Row, 'id' | 'name'>;
+type Known = Extract<keyof Row, 'id' | 'name'>;
+type Others = Exclude<keyof Row, 'id' | 'name'>;
+interface Named extends Pick<Row, 'id' | 'name'> { title: string }
+class Entry implements Pick<Row, 'id' | 'name'> {
+  id = '';
+  name = '';
+}
+
+function pick(row: Row): Pick<Row, 'phase'> {
   return row;
 }
 
-export { Field, SORT_ORDERS, pick };
-export type { SortOrder, Status, Code, Level, Single, Prefixed, Keys, Payment, Row };
+export { Entry, Field, SORT_ORDERS, pick };
+export type { Cell, Code, Copy, Imported, Keys, Known, Level, Named, Others, Payment, Prefixed, Reply, Rest, Row, Single, SortOrder, Status, Tagged };
