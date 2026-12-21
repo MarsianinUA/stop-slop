@@ -74,5 +74,17 @@ fn is_only_handed_over(file: &File<'_>, node: &AstNode<'_>) -> bool {
         .peekable();
     uses.peek().is_some()
         && !is_exported(file, symbol)
-        && uses.all(|usage| is_signature_given(file, nodes.get_node(usage.node_id())))
+        && uses.all(|usage| {
+            let value = nodes.get_node(usage.node_id());
+            let holder = nodes.parent_node(value.id());
+            // `{ createOrder }` keeps the project's own name: only whoever types or takes the whole
+            // object sets the signature.
+            let given = match holder.kind() {
+                AstKind::ObjectProperty(property) if property.shorthand => {
+                    nodes.parent_node(holder.id())
+                }
+                _ => value,
+            };
+            is_signature_given(file, given)
+        })
 }

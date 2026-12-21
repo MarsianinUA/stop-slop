@@ -144,3 +144,30 @@ export const scaled: Compare = byScale;
 export class Sorter {
   accessor compare: Compare = (left, right, scale) => (left - right) * scale;
 }
+
+declare function register(handlers: { handed: Handler }): void;
+
+function handed(request: string, response: string, next: () => void): void {
+  void [request, response];
+  next();
+}
+
+register({ handed });
+
+interface Codec {
+  encode(name: string, value: string, scale: number): string;
+}
+
+function encode(name: string, value: string, scale: number): string {
+  return `${name}=${value}@${scale}`;
+}
+
+export const codec: Codec = { encode };
+
+function decode(name: string, value: string, scale: number): string {
+  return `${name}=${value}@${scale}`;
+}
+
+export function makeDecoder(): { decode: Codec['encode'] } {
+  return { decode };
+}
