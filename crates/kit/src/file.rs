@@ -76,14 +76,17 @@ pub(crate) fn path_span(file: &File<'_>) -> Span {
     Span::empty(start)
 }
 
+/// The file lies under a folder named in `dirs`, at any depth.
+pub fn is_under(file: &File<'_>, dirs: &[String]) -> bool {
+    file.path
+        .parent()
+        .is_some_and(|parent| parent.iter().any(|dir| dirs.iter().any(|d| d == dir)))
+}
+
 /// A command run from a shell: the file starts with `#!`, or a folder on its path is one of
 /// `dirs` (`scripts/seed.ts`). Its top level is its `main`, its output the console.
 pub fn is_cli_script(file: &File<'_>, dirs: &[String]) -> bool {
-    file.semantic.nodes().program().hashbang.is_some()
-        || file
-            .path
-            .parent()
-            .is_some_and(|parent| parent.iter().any(|dir| dirs.iter().any(|d| d == dir)))
+    file.semantic.nodes().program().hashbang.is_some() || is_under(file, dirs)
 }
 
 /// A word of the file's name is one of `list`, ignoring case: each part between dots goes through

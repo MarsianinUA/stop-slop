@@ -38,7 +38,9 @@ pub use def::{
 };
 pub use exported::{is_exported, is_exported_node};
 pub use facts::{EnumIndex, EnumMember, Fact, Facts, Package, StaticFacts};
-pub use file::{File, Role, RoleDef, Roles, file_name_has_word, is_cli_script, suffix_of};
+pub use file::{
+    File, Role, RoleDef, Roles, file_name_has_word, is_cli_script, is_under, suffix_of,
+};
 pub use import_block::{import_blocks, import_group};
 pub use import_kind::{
     ImportKind, import_kind, imported_from, imported_name, module_source, package_name,
@@ -58,7 +60,7 @@ pub use rule::{DynRule, Rule, build};
 pub use safety::has_safety_comment;
 pub use serde;
 pub use ts_type::{
-    Declared, declared, expression_assertion, global_member, global_references,
+    Declared, bare_error, declared, expression_assertion, global_member, global_references,
     is_boolean_parameter, is_boolean_type, is_const_assertion, is_global, is_known_array,
     is_known_value, is_literal_value, is_nullable, is_open_key, is_option_key, keeps_primitive,
     lib_type, narrows_to_literal, outer_assertion, relies_on_wide_type, static_text,
@@ -78,19 +80,19 @@ pub mod prelude {
     pub use crate::{
         COLLECTIONS, Case, CommentBlock, CommentKind, CommentPart, Cx, Declared, Edit, Fact, File,
         ImportKind, LoopAround, LoopKind, MemberUse, NestRole, PRIVATE_MEMBER_NODES, Role, Rule,
-        TopBinding, TopClass, TopKind, add_import, call_of, class_file_classes, comment_blocks,
-        declared, expression_assertion, file_name_has_word, global_member, global_references,
-        has_blank_line, has_safety_comment, if_runs, import_blocks, import_group, import_kind,
-        imported_from, imported_name, is_ambient, is_boolean_parameter, is_boolean_type,
-        is_callback, is_cli_script, is_const_assertion, is_di_constructor, is_exported,
-        is_exported_node, is_global, is_jsx_tag, is_known_array, is_known_value, is_literal_value,
-        is_log_call, is_nullable, is_open_key, is_option_key, is_own_name, is_own_type, is_public,
-        is_script_global, is_signature_given, is_similar_name, keeps_primitive, lib_type,
-        line_start, line_tail, local_callee, loop_around, member_use, member_write, module_source,
-        mutator_call, narrows_to_literal, nest_role, one_line, opens_region, outer_assertion,
-        package_name, private_member, related_symbols, relies_on_wide_type, rename,
-        returns_promise, start_after_decorators, static_text, this_class, top_bindings,
-        top_classes, type_assertion, unwrapped_type, words,
+        TopBinding, TopClass, TopKind, add_import, bare_error, call_of, class_file_classes,
+        comment_blocks, declared, expression_assertion, file_name_has_word, global_member,
+        global_references, has_blank_line, has_safety_comment, if_runs, import_blocks,
+        import_group, import_kind, imported_from, imported_name, is_ambient, is_boolean_parameter,
+        is_boolean_type, is_callback, is_cli_script, is_const_assertion, is_di_constructor,
+        is_exported, is_exported_node, is_global, is_jsx_tag, is_known_array, is_known_value,
+        is_literal_value, is_log_call, is_nullable, is_open_key, is_option_key, is_own_name,
+        is_own_type, is_public, is_script_global, is_signature_given, is_similar_name, is_under,
+        keeps_primitive, lib_type, line_start, line_tail, local_callee, loop_around, member_use,
+        member_write, module_source, mutator_call, narrows_to_literal, nest_role, one_line,
+        opens_region, outer_assertion, package_name, private_member, related_symbols,
+        relies_on_wide_type, rename, returns_promise, start_after_decorators, static_text,
+        this_class, top_bindings, top_classes, type_assertion, unwrapped_type, words,
     };
     pub use oxc_allocator::Allocator;
     pub use oxc_ast::{AstKind, AstType};

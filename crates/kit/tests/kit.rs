@@ -1233,6 +1233,25 @@ fn global_value_nullable_type_and_outer_assertion_read_through_the_syntax() {
 }
 
 #[test]
+fn bare_error_is_a_global_error_class_without_a_meaning_of_its_own() {
+    let text = "import { RangeError } from './errors';
+new Error('a'); new (TypeError as any)('b'); new RangeError('c'); new SyntaxError('d');
+new errors.Error('e');";
+    with_file(text, |file| {
+        let bare: Vec<_> = file
+            .semantic
+            .nodes()
+            .iter()
+            .filter_map(|node| match node.kind() {
+                AstKind::NewExpression(new) => Some(bare_error(file, &new.callee)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(bare, [Some("Error"), Some("TypeError"), None, None, None]);
+    });
+}
+
+#[test]
 fn global_member_is_a_static_member_of_a_global_value() {
     let text = "import { Reflect as R } from 'reflect';
 const JSON = { parse: (text: string) => text };
@@ -2739,6 +2758,22 @@ fn cli_script_starts_with_a_hashbang_or_sits_in_a_script_folder() {
     ] {
         with_file_at(path, text, |file| {
             assert_eq!(is_cli_script(file, &dirs), is_script, "{path}");
+        });
+    }
+}
+
+#[test]
+fn is_under_looks_for_a_whole_folder_name_on_the_path() {
+    let dirs = ["errors".to_string()];
+    for (path, is_inside) in [
+        ("src/orders/errors/order.errors.ts", true),
+        ("errors/codes/order.ts", true),
+        ("src/errors-legacy/order.ts", false),
+        ("src/errors.ts", false),
+        ("errors.ts", false),
+    ] {
+        with_file_at(path, "export {};", |file| {
+            assert_eq!(is_under(file, &dirs), is_inside, "{path}");
         });
     }
 }

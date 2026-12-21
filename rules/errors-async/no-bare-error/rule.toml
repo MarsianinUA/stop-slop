@@ -1,0 +1,11 @@
+description = "`new Error(..)`, `new TypeError(..)` or `new RangeError(..)` outside an error factory in `errors/`"
+kind = "candidate"
+files = "all"
+source = ["personal"]
+message = "`new {class}(..)` says what went wrong only in its text: a caller, a log filter or a test can tell this failure from any other only by matching that text, and it breaks when somebody rewords it. Create the error through a PascalCase factory in `errors/` that gives it a class or a code (`OrderNotFound(orderId)`); a test takes a plain error from a factory in the `errors/` folder of its helpers."
+agent = """
+Find what the error stands for. If a caller, a client or a log reads it, add or reuse a PascalCase factory in the module's `errors/` folder that builds it with its class or code and its payload, and use the factory's result here, whether the error is thrown, returned, rejected or passed on. In a test, use the factory of the failure the test plays, or one shared factory for a plain error. If it marks a programmer bug that no caller handles (an unreachable branch, a broken invariant), or the code is a script, ignore the finding with that reason.
+"""
+
+[options]
+dirs = ["errors"]

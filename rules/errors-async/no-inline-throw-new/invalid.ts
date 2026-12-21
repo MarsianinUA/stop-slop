@@ -14,14 +14,14 @@ export function order(id: string): string {
 export function parsePrice(text: string): number {
   const price = Number(text);
   if (Number.isNaN(price)) {
-    throw new Error(`not a price: ${text}`); // expect: no-inline-throw-new
+    throw new SyntaxError(`not a price: ${text}`); // expect: no-inline-throw-new
   }
   return price;
 }
 
 export const assertPositive = (amount: number): void => {
   if (amount <= 0) {
-    throw (new RangeError(`amount must be positive: ${amount}`)); // expect: no-inline-throw-new
+    throw (new errors.AmountError(`amount must be positive: ${amount}`)); // expect: no-inline-throw-new
   }
 };
 
@@ -34,5 +34,5 @@ export class Checkout {
 }
 
 export function never(id: string): never {
-  throw new TypeError(`no order ${id}`) as never; // expect: no-inline-throw-new
+  throw new errors.OrderError(`no order ${id}`) as never; // expect: no-inline-throw-new
 }

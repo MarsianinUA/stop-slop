@@ -1,6 +1,6 @@
 # Rules
 
-All 118 rules stop-slop checks. `stop-slop rules` prints the same list, and each rule lives in its own folder under `rules/`.
+All 120 rules stop-slop checks. `stop-slop rules` prints the same list, and each rule lives in its own folder under `rules/`.
 
 - **error.** The rule is sure. After a fix, none of these may remain.
 - **candidate.** A hunch. The program flags it, the agent decides if it's a real problem, and a false one goes to the ignore list with a reason.
@@ -115,11 +115,13 @@ Objects that travel through functions that barely use them.
 | Rule | What it catches | Kind | Fix |
 |---|---|---|---|
 | [`bulk-all-settled`](../rules/errors-async/bulk-all-settled/rule.toml) | `Promise.all(items.map(..))` instead of `Promise.allSettled` | candidate |  |
+| [`catch-hides-cause`](../rules/errors-async/catch-hides-cause/rule.toml) | A `catch` that returns a fallback or throws a new error and drops the one it caught | candidate |  |
 | [`error-code-numeric`](../rules/errors-async/error-code-numeric/rule.toml) | A member of an `*ErrorCode` enum or object that is not an explicit number | error |  |
 | [`error-extends-error`](../rules/errors-async/error-extends-error/rule.toml) | A class named `*Error` that does not extend `Error` | error |  |
+| [`no-bare-error`](../rules/errors-async/no-bare-error/rule.toml) | `new Error(..)`, `new TypeError(..)` or `new RangeError(..)` outside an error factory in `errors/` | candidate |  |
 | [`no-empty-catch`](../rules/errors-async/no-empty-catch/rule.toml) | An empty `catch`, or a `catch` that only logs | error |  |
 | [`no-floating-promise`](../rules/errors-async/no-floating-promise/rule.toml) | A call of an async function of this file without `await`, `return` or `void` | error |  |
-| [`no-inline-throw-new`](../rules/errors-async/no-inline-throw-new/rule.toml) | `throw new X(..)` outside an error factory in `errors/` | candidate |  |
+| [`no-inline-throw-new`](../rules/errors-async/no-inline-throw-new/rule.toml) | `throw new X(..)` of any class but `Error`, `TypeError` and `RangeError` outside an error factory in `errors/` | candidate |  |
 | [`no-then-chain`](../rules/errors-async/no-then-chain/rule.toml) | `.then(..)` instead of `await` | error |  |
 | [`return-await-in-try`](../rules/errors-async/return-await-in-try/rule.toml) | `return call()` without `await` inside `try` of an async function | candidate |  |
 
