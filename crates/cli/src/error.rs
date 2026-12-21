@@ -25,6 +25,13 @@ pub(crate) enum CliError {
     },
     #[error("fingerprint `{0}` is not among the findings of the branch")]
     UnknownFingerprint(String),
+    #[error(
+        "`{rule}` is an error: fix it, or pass `--basis owner`, `--basis convention` or \
+         `--basis contract` and say in the reason whose word, which convention file or which \
+         outside type or API allows it; a plan, a review or a comment written by an agent is \
+         not a basis"
+    )]
+    ErrorWithoutBasis { rule: &'static str },
     #[error("hook input: {0}")]
     HookInput(String),
     /// The `report.json` of `hot`: unreadable, of another `schemaVersion`, or of a head tree this
@@ -56,6 +63,7 @@ impl CliError {
             | CliError::State(StateError::Parse { .. })
             | CliError::Config { .. }
             | CliError::UnknownFingerprint(_)
+            | CliError::ErrorWithoutBasis { .. }
             | CliError::HookInput(_)
             | CliError::Report { .. } => Exit::Refused,
             CliError::State(StateError::Io { .. }) => Exit::Broken,
@@ -82,6 +90,7 @@ impl CliError {
             CliError::Config { .. } => "config",
             CliError::State(_) => "state",
             CliError::UnknownFingerprint(_) => "fingerprint",
+            CliError::ErrorWithoutBasis { .. } => "basis",
             // The hook takes its input on stdin instead of flags.
             CliError::HookInput(_) => "args",
             CliError::Report { .. } => "report",
@@ -96,6 +105,10 @@ impl CliError {
                 vec![with_base.to_owned()]
             }
             CliError::UnknownFingerprint(_) => vec!["stop-slop check --json".to_owned()],
+            CliError::ErrorWithoutBasis { .. } => vec![
+                "stop-slop ignore <fingerprint> --reason \"<reason>\" --basis <owner|convention|contract>"
+                    .to_owned(),
+            ],
             CliError::Repo(error) | CliError::Scope(ScopeError::Repo(error)) => match error {
                 RepoError::NotARepo
                 | RepoError::OutsideRepo(_)

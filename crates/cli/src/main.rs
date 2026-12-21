@@ -37,6 +37,10 @@ fn run(command: Command) -> Exit {
     let json = wants_json(&command);
     let is_hook = matches!(command, Command::Hook);
     let with_base = match &command {
+        // Without `--basis` the command would run into the next refusal.
+        Command::Ignore { basis: Some(_), .. } => {
+            "stop-slop ignore <fingerprint> --reason \"<reason>\" --basis <owner|convention|contract> --base <ref>"
+        }
         Command::Ignore { .. } => {
             "stop-slop ignore <fingerprint> --reason \"<reason>\" --base <ref>"
         }
@@ -49,8 +53,9 @@ fn run(command: Command) -> Exit {
         Command::Ignore {
             fingerprint,
             reason,
+            basis,
             base,
-        } => ignore::run(fingerprint, reason, base),
+        } => ignore::run(fingerprint, reason, basis.map(Into::into), base),
         Command::Enable => toggle::enable(),
         Command::Disable => toggle::disable(),
         Command::Hot(args) => hot::run(args),

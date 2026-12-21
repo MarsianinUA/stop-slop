@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use state::{IgnoreEntry, State};
+use kit::FindingKind;
+use state::{Basis, IgnoreEntry, State};
 
 use crate::args::CheckArgs;
 use crate::check;
@@ -11,6 +12,7 @@ use crate::output;
 pub(crate) fn run(
     fingerprint: String,
     reason: String,
+    basis: Option<Basis>,
     base: Option<String>,
 ) -> Result<Exit, CliError> {
     let repo = crate::cwd_repo()?;
@@ -24,27 +26,33 @@ pub(crate) fn run(
     };
     let checked = check::scan(&repo, &engine, args)?;
 
+    let mut found = checked.findings;
+    found.retain(|finding| finding.fingerprint.to_string() == fingerprint);
+    // A fingerprint starts with the rule, so its findings are of one kind.
+    let Some(first) = found.first() else {
+        return Err(CliError::UnknownFingerprint(fingerprint));
+    };
+    if first.kind == FindingKind::Error && basis.is_none() {
+        return Err(CliError::ErrorWithoutBasis { rule: first.rule });
+    }
+
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_secs());
     let added = utc_date(now);
-    let mut entries: Vec<IgnoreEntry> = checked
-        .findings
+    let mut entries: Vec<IgnoreEntry> = found
         .into_iter()
-        .filter(|finding| finding.fingerprint.to_string() == fingerprint)
         .map(|finding| IgnoreEntry {
             fingerprint: fingerprint.clone(),
             rule: finding.rule.to_owned(),
             file: finding.file,
             reason: reason.clone(),
             added: added.clone(),
+            basis,
         })
         .collect();
     // Two equal places in one function share a fingerprint; the findings are sorted by file.
     entries.dedup_by(|a, b| a.file == b.file);
-    if entries.is_empty() {
-        return Err(CliError::UnknownFingerprint(fingerprint));
-    }
 
     let text = output::ignore_text(&entries);
     state.add_ignore(entries)?;

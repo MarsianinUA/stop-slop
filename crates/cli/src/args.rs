@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 
 use clap::builder::NonEmptyStringValueParser;
-use clap::{Args, Parser};
+use clap::{Args, Parser, ValueEnum};
+use state::Basis;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -21,6 +22,9 @@ pub(crate) enum Command {
         /// Why the finding is fine here.
         #[arg(long, value_parser = NonEmptyStringValueParser::new())]
         reason: String,
+        /// What the reason rests on; an `error` needs one.
+        #[arg(long)]
+        basis: Option<BasisArg>,
         /// The base branch or commit; searched when not given.
         #[arg(long)]
         base: Option<String>,
@@ -40,6 +44,26 @@ pub(crate) enum Command {
         #[arg(long, requires = "json")]
         pretty: bool,
     },
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub(crate) enum BasisArg {
+    /// The owner of the code said so; the reason quotes them.
+    Owner,
+    /// A convention of the project allows it; the reason names its file and section.
+    Convention,
+    /// Code outside the project forces it; the reason names the outside type or API.
+    Contract,
+}
+
+impl From<BasisArg> for Basis {
+    fn from(arg: BasisArg) -> Basis {
+        match arg {
+            BasisArg::Owner => Basis::Owner,
+            BasisArg::Convention => Basis::Convention,
+            BasisArg::Contract => Basis::Contract,
+        }
+    }
 }
 
 #[derive(Debug, Default, Args)]

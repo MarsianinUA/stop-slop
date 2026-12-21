@@ -16,6 +16,18 @@ pub struct Config {
     pub rules: BTreeMap<String, toml::Table>,
 }
 
+/// What the reason of an exception rests on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Basis {
+    /// The owner of the code said so.
+    Owner,
+    /// A convention file of the project allows it.
+    Convention,
+    /// Code outside the project forces it: a framework callback, a library type, an outside API.
+    Contract,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IgnoreEntry {
@@ -25,6 +37,9 @@ pub struct IgnoreEntry {
     pub reason: String,
     /// `YYYY-MM-DD`.
     pub added: String,
+    /// `ignore` asks for it on an `error`. Entries older than the field have none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub basis: Option<Basis>,
 }
 
 #[derive(Debug, thiserror::Error)]
