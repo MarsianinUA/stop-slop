@@ -1,4 +1,5 @@
 import type { ProviderEvent } from 'provider-sdk';
+import type { SetRequired } from 'type-fest';
 
 import type { Card, Invoice } from './payment.types';
 
@@ -36,14 +37,23 @@ type Others = Exclude<keyof Row, 'id' | 'name'>;
 type Ended = Extract<ProviderEvent, { type: 'done' } | { type: 'failed' }>;
 type Going = Exclude<ProviderEvent, { type: 'done' | 'failed' }>;
 interface Named extends Pick<Row, 'id' | 'name'> { title: string }
+type MakeOptional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+type RowDraft = MakeOptional<Row, 'id' | 'name'>;
+type Column<K extends keyof Row> = Row[K][];
+type TextColumn = Column<'id' | 'name'>;
+type NamedRow = SetRequired<Partial<Row>, 'id' | 'name'>;
 class Entry implements Pick<Row, 'id' | 'name'> {
   id = '';
   name = '';
+}
+
+function read<K extends 'id' | 'name'>(row: Row, key: K): Row[K] {
+  return row[key];
 }
 
 function pick(row: Row): Pick<Row, 'phase'> {
   return row;
 }
 
-export { Entry, Field, SORT_ORDERS, pick };
-export type { Cell, Code, Copy, Ended, Going, Imported, Keys, Known, Level, Named, Others, Payment, Prefixed, Reply, Rest, Row, Single, SortOrder, Status, Tagged };
+export { Entry, Field, SORT_ORDERS, pick, read };
+export type { Cell, Code, Copy, Ended, Going, Imported, Keys, Known, Level, Named, NamedRow, Others, Payment, Prefixed, Reply, Rest, Row, RowDraft, Single, SortOrder, Status, Tagged, TextColumn };
