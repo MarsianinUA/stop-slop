@@ -411,7 +411,7 @@ max = 5
 
 ## Rules
 
-The program has 124 rules in 14 groups: 82 `error`, 33 `candidate` and 9 `agent`. 16 of them fix code themselves. The 12 rules of `performance` and `branching` stay off until `enabled` names them. `stop-slop rules` lists them, and so does [rules.md](rules.md); each one lives in `rules/<group>/<id>/`. The catalog is generic. It names no paths, packages or domains of one project. The ideas I turned down are in [Not checked, on purpose](#not-checked-on-purpose).
+The program has 125 rules in 14 groups: 83 `error`, 33 `candidate` and 9 `agent`. 16 of them fix code themselves. The 12 rules of `performance` and `branching` stay off until `enabled` names them. `stop-slop rules` lists them, and so does [rules.md](rules.md); each one lives in `rules/<group>/<id>/`. The catalog is generic. It names no paths, packages or domains of one project. The ideas I turned down are in [Not checked, on purpose](#not-checked-on-purpose).
 
 ### Kinds
 
@@ -443,7 +443,7 @@ Two more terms the rules use:
 
 | Group | Rules | What they cover |
 |---|---|---|
-| `types` | 20 | `any`, type and non-null assertions, needless annotations, optional and nullable fields, enums over string unions, dictionary and `object` types, where types live, reshaping own types, text inputs without a check for blank and null characters |
+| `types` | 21 | `any`, type and non-null assertions, needless annotations, optional and nullable fields, enums over string unions and string tags, dictionary and `object` types, where types live, reshaping own types, text inputs without a check for blank and null characters |
 | `naming` | 15 | file and folder names, case, `I` and `_` prefixes, booleans, acronyms, vague and single-letter names, units in names |
 | `functions-classes` | 19 | what goes in a class file and a functions file, parameters, `if` chains and `switch`, singletons, module state, member order, mutation, one rule written in several places |
 | `wandering-data` | 4 | objects that travel through functions that do not use them |
@@ -495,6 +495,7 @@ These came up while I built the catalog, and I turned them down:
 - `no-enum-raw-value` needs the enums of the whole repository. The program builds an index of them before the check, in parallel with the diff, and reads only the files that contain the word `enum`.
 - Every other rule works inside one file.
 - To tell an own type from a library type, the program reads the file's imports, the `paths` of the nearest `tsconfig.json` and its local `extends`, and the `workspace:` dependencies of `package.json`.
+- `exhaustive-switch` leaves a `switch` to `tsc` when the return type makes `tsc` report a missing member. It stops doing so when the same `tsconfig.json` files turn that check off: `strictNullChecks`, or `strict` without it, is `false`, and `noImplicitReturns` is not `true`.
 - A fix is a set of text edits by position. Fixes whose edits overlap or touch wait for the next pass. After each pass the program parses and checks the file again, for at most 3 passes. It never fixes a file that does not parse. A fix keeps the file's line endings and permissions.
 - `crates/kit/Cargo.toml` pins the exact oxc version, because its API changes between versions.
 

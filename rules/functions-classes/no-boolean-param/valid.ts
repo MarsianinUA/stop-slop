@@ -93,3 +93,11 @@ export class FieldLogger implements Logger {
     }
   };
 }
+
+declare const app: { use(handler: Render): void };
+
+function decorate(value: string, loud: boolean): string {
+  return loud ? value.toUpperCase() : value;
+}
+
+app.use(decorate);

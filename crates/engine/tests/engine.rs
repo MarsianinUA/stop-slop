@@ -1149,6 +1149,10 @@ impl Facts for OnePackage {
         &[]
     }
 
+    fn checks_returns(&self, _file: &Utf8Path) -> bool {
+        true
+    }
+
     fn enums(&self) -> &EnumIndex {
         &self.enums
     }

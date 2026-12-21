@@ -1,0 +1,8 @@
+description = "A union whose members are told apart by a bare string, like `kind: 'card'`, instead of a member of an enum"
+kind = "error"
+files = "code"
+source = ["personal"]
+message = "`{name}` tells this member of the union apart by a bare string: every place that builds or checks the value repeats the raw text, and the list of variants has no single home to import, rename or document. Make the tag an `enum` with one member per variant and name that member here, like `kind: PaymentKind.Card`."
+agent = """
+Look for an enum that already lists these variants before you write one: the same tags are often spelled in several unions, and all of them should name it. One enum lists the variants, each member of the union takes its own, and the code that builds or checks the values names the same members. When the type describes what an outside API or a library sends (the events of a webhook, the messages of a protocol), take the type that library exports. When it exports none, the words are not yours to choose: that API is the basis to leave the strings, so ignore the finding and name the API in the reason.
+"""

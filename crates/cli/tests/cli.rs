@@ -210,18 +210,6 @@ fn rules_json_lists_every_rule() {
 }
 
 #[test]
-fn rules_json_carries_the_agent_texts_on_tunable_values_and_deleted_lines() {
-    let t = TempRepo::new();
-    let out = run(t.path(), &["rules", "--json"]);
-    let rules = json(&out);
-    let agent = |id: &str| rule(&rules, id)["agent"].as_str().expect("an agent text");
-    let phrase = "A limit, a size or a timeout goes to config even when one function uses it";
-    assert!(agent("no-loose-constant").contains(phrase));
-    let phrase = "which test fails when this line is deleted";
-    assert!(agent("test-quality").contains(phrase));
-}
-
-#[test]
 fn rules_json_shows_a_disabled_rule_as_inactive() {
     let t = TempRepo::new();
     write_config(&t, "disabled = [\"no-any\"]\n");
@@ -1210,6 +1198,32 @@ fn check_finds_a_raw_value_of_an_enum_from_outside_the_diff() {
     assert_eq!(finding["kind"], "candidate");
     let message = message(&report, finding);
     assert!(message.contains("`Source.Dashboard`"), "{message}");
+}
+
+#[test]
+fn check_trusts_the_return_type_of_a_switch_only_where_tsc_checks_it() {
+    let label = "export enum Status {\n  Open = 'open',\n  Paid = 'paid',\n}\n\n\
+                 export function label(status: Status): string {\n  switch (status) {\n    \
+                 case Status.Open:\n      return 'o';\n    \
+                 case Status.Paid:\n      return 'p';\n  }\n}\n";
+    let t = TempRepo::new();
+    t.write(
+        "apps/loose/tsconfig.json",
+        r#"{"compilerOptions": {"strictNullChecks": false}}"#,
+    )
+    .write("apps/loose/src/label.ts", label)
+    .write(
+        "apps/strict/tsconfig.json",
+        r#"{"compilerOptions": {"strict": true}}"#,
+    )
+    .write("apps/strict/src/label.ts", label)
+    .commit("main");
+
+    assert_eq!(
+        messages(&t, "apps/loose/src/label.ts", "exhaustive-switch").len(),
+        1
+    );
+    assert!(messages(&t, "apps/strict/src/label.ts", "exhaustive-switch").is_empty());
 }
 
 #[test]

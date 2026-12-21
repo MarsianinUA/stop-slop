@@ -39,7 +39,8 @@ pub use def::{
 pub use exported::{is_exported, is_exported_node};
 pub use facts::{EnumIndex, EnumMember, Fact, Facts, Package, StaticFacts};
 pub use file::{
-    File, Role, RoleDef, Roles, file_name_has_word, is_cli_script, is_under, suffix_of,
+    File, Role, RoleDef, Roles, file_name_has_word, is_cli_script, is_under, nodes_inside,
+    suffix_of,
 };
 pub use import_block::{import_blocks, import_group};
 pub use import_kind::{
@@ -62,9 +63,9 @@ pub use serde;
 pub use ts_type::{
     Declared, bare_error, declared, expression_assertion, global_member, global_references,
     is_boolean_parameter, is_boolean_type, is_const_assertion, is_global, is_known_array,
-    is_known_value, is_literal_value, is_nullable, is_open_key, is_option_key, keeps_primitive,
-    lib_type, narrows_to_literal, outer_assertion, relies_on_wide_type, static_text,
-    type_assertion, type_members, unwrapped_type,
+    is_known_value, is_literal_value, is_nullable, is_open_key, is_option_key, is_union_selector,
+    keeps_primitive, lib_type, narrows_to_literal, outer_assertion, relies_on_wide_type,
+    static_text, string_literal_type, type_assertion, type_members, unwrapped_type,
 };
 
 pub mod oxc {
@@ -88,11 +89,12 @@ pub mod prelude {
         is_exported, is_exported_node, is_global, is_jsx_tag, is_known_array, is_known_value,
         is_literal_value, is_log_call, is_nullable, is_open_key, is_option_key, is_own_name,
         is_own_type, is_public, is_script_global, is_signature_given, is_similar_name, is_under,
-        keeps_primitive, lib_type, line_start, line_tail, local_callee, loop_around, member_use,
-        member_write, module_source, mutator_call, narrows_to_literal, nest_role, one_line,
-        opens_region, outer_assertion, package_name, private_member, related_symbols,
-        relies_on_wide_type, rename, returns_promise, start_after_decorators, static_text,
-        this_class, top_bindings, top_classes, type_assertion, type_members, unwrapped_type, words,
+        is_union_selector, keeps_primitive, lib_type, line_start, line_tail, local_callee,
+        loop_around, member_use, member_write, module_source, mutator_call, narrows_to_literal,
+        nest_role, nodes_inside, one_line, opens_region, outer_assertion, package_name,
+        private_member, related_symbols, relies_on_wide_type, rename, returns_promise,
+        start_after_decorators, static_text, string_literal_type, this_class, top_bindings,
+        top_classes, type_assertion, type_members, unwrapped_type, words,
     };
     pub use oxc_allocator::Allocator;
     pub use oxc_ast::{AstKind, AstType};
