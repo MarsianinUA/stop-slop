@@ -1,3 +1,5 @@
+import type { ProviderEvent } from 'provider-sdk';
+
 import type { Card, Invoice } from './payment.types';
 
 enum Field {
@@ -30,6 +32,9 @@ type Copy = { [K in 'id' | 'name']: Row[K] };
 type Rest = Omit<Row, 'id' | 'name'>;
 type Known = Extract<keyof Row, 'id' | 'name'>;
 type Others = Exclude<keyof Row, 'id' | 'name'>;
+// The words of the type it picks from: a member of an own enum would match none of them.
+type Ended = Extract<ProviderEvent, { type: 'done' } | { type: 'failed' }>;
+type Going = Exclude<ProviderEvent, { type: 'done' | 'failed' }>;
 interface Named extends Pick<Row, 'id' | 'name'> { title: string }
 class Entry implements Pick<Row, 'id' | 'name'> {
   id = '';
@@ -41,4 +46,4 @@ function pick(row: Row): Pick<Row, 'phase'> {
 }
 
 export { Entry, Field, SORT_ORDERS, pick };
-export type { Cell, Code, Copy, Imported, Keys, Known, Level, Named, Others, Payment, Prefixed, Reply, Rest, Row, Single, SortOrder, Status, Tagged };
+export type { Cell, Code, Copy, Ended, Going, Imported, Keys, Known, Level, Named, Others, Payment, Prefixed, Reply, Rest, Row, Single, SortOrder, Status, Tagged };

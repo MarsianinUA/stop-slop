@@ -3,8 +3,8 @@ use std::collections::{BTreeMap, HashSet};
 use kit::oxc::ast::ast::{TSLiteral, TSSignature, TSType, TSTypeName};
 use kit::prelude::*;
 
-/// Utilities whose union argument lists keys or members of another type.
-const KEY_UTILITIES: &[&str] = &["Pick", "Omit", "Extract", "Exclude"];
+/// Utilities whose union argument lists keys of another type.
+const KEY_UTILITIES: &[&str] = &["Pick", "Omit"];
 
 #[derive(Deserialize)]
 #[serde(crate = "kit::serde", deny_unknown_fields)]
@@ -20,6 +20,9 @@ impl Rule for Check {
             let AstKind::TSUnionType(union) = node.kind() else {
                 continue;
             };
+            if is_selector(file, node) {
+                continue;
+            }
             if !is_string_union(&union.types) {
                 for span in discriminants(file, &union.types) {
                     if reported.insert(span) {
@@ -63,7 +66,30 @@ fn string_literal<'a>(ty: &TSType<'a>) -> Option<&'a str> {
     }
 }
 
-/// The union lists keys or members of another type, so it is no set of values:
+/// Inside the second argument of `Extract` or `Exclude`: the words are those of the type it picks
+/// from, and a member of an own enum matches none of them.
+fn is_selector(file: &File<'_>, union: &AstNode<'_>) -> bool {
+    file.semantic
+        .nodes()
+        .ancestor_kinds(union.id())
+        .any(|kind| {
+            let AstKind::TSTypeReference(reference) = kind else {
+                return false;
+            };
+            let TSTypeName::IdentifierReference(id) = &reference.type_name else {
+                return false;
+            };
+            matches!(id.name.as_str(), "Extract" | "Exclude")
+                && file.semantic.is_reference_to_global_variable(id)
+                && reference
+                    .type_arguments
+                    .as_ref()
+                    .and_then(|arguments| arguments.params.get(1))
+                    .is_some_and(|selector| selector.span().contains_inclusive(union.span()))
+        })
+}
+
+/// The union lists keys of another type, so it is no set of values:
 /// `Row['id' | 'name']`, the keys of a mapped type, `Pick<Row, 'id' | 'name'>`.
 fn is_key_list(file: &File<'_>, union: &AstNode<'_>) -> bool {
     let nodes = file.semantic.nodes();
