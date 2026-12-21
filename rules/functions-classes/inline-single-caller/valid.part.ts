@@ -52,6 +52,20 @@ function auditKnown(row: string): void {
   }
 }
 
+// The branch sits in a callback, and a reader still has to follow it.
+function auditFilled(rows: string[]): void {
+  rows.forEach((row) => {
+    if (row !== '') {
+      audit(row);
+    }
+  });
+}
+
+const auditEach = (rows: string[]): void =>
+  rows.forEach((row) => {
+    for (const part of row) audit(part);
+  });
+
 function countRows(rows: string[]): number {
   return rows.length;
 }
@@ -67,6 +81,8 @@ export class Report {
     await tryAudit(table);
     auditKind(table);
     auditKnown(table);
+    auditFilled(rows);
+    auditEach(rows);
     const key = mapKey(table);
     audit(key);
     const title = this.title();

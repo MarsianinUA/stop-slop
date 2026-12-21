@@ -1832,6 +1832,25 @@ fn per_function(file: &File<'_>, answer: impl Fn(&AstNode<'_>) -> bool) -> Vec<b
 }
 
 #[test]
+fn nodes_inside_are_those_under_the_node() {
+    let text = "const before = 1;
+export class Box { run(items: string[]) { items.forEach((item) => { void item; }); } }
+const after = 2;";
+    with_file(text, |file| {
+        let nodes = file.semantic.nodes();
+        for root in nodes.iter() {
+            let inside: Vec<_> = nodes_inside(file, root.id()).map(AstNode::id).collect();
+            let expected: Vec<_> = nodes
+                .iter()
+                .filter(|node| nodes.ancestor_ids(node.id()).any(|id| id == root.id()))
+                .map(AstNode::id)
+                .collect();
+            assert_eq!(inside, expected, "{}", source(file, root));
+        }
+    });
+}
+
+#[test]
 fn signature_is_given_through_branches_fallbacks_arrays_and_accessors() {
     let text = "type Pick = (a: number, b: number) => number;
 interface Store { save(key: string): void }
