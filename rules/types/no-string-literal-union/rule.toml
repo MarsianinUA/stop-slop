@@ -1,5 +1,8 @@
-description = "`type Field = 'sku' | 'price'` instead of an enum"
+description = "A set of values spelled as raw strings instead of an enum: `'sku' | 'price'` in any type"
 kind = "error"
 files = "code"
 source = ["personal"]
-message = "`{name}` spells its values as bare strings, so every use repeats the raw text and the set has no single home to import, rename or document. Make it an `enum`, or an `as const` object with a derived type when the values are also needed at runtime."
+message = "`{name}` spells its values as bare strings, so every use repeats the raw text and the set has no single home to import, rename or document. Make the set an `enum`, or an `as const` object with a derived type when the values are also needed at runtime, and name its members here."
+agent = """
+Look for an enum that already holds these values before you write one: the same set is often spelled in several places, and all of them should name it. When a library or a protocol dictates the words (the events of an emitter, the commands of a server), take the type or the enum that library exports; when it exports none, an enum of your own still gives the words one home.
+"""
