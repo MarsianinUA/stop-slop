@@ -33,7 +33,7 @@ How to write types and where to keep them.
 | [`no-widen-then-assert`](../rules/types/no-widen-then-assert/rule.toml) | A value widened to `unknown`, then narrowed back with `as` | error |  |
 | [`prefer-nullish-coalescing`](../rules/types/prefer-nullish-coalescing/rule.toml) | `value \|\| default` where `??` keeps a real `0`, `''` or `false` | candidate |  |
 | [`prefer-readonly`](../rules/types/prefer-readonly/rule.toml) | A private field that only the constructor sets, without `readonly` | error | yes |
-| [`text-without-bounds`](../rules/types/text-without-bounds/rule.toml) | A free text input such as `name` or `comment` with no check for blank text and the null character: `z.string()`, `.min(1).max(80)`, `@IsString()` | candidate |  |
+| [`unchecked-text-input`](../rules/types/unchecked-text-input/rule.toml) | A free text input such as `name` or `comment` with no check for blank text and the null character: `z.string()`, `.min(1).max(80)`, `@IsString()` | candidate |  |
 
 ## Naming
 
