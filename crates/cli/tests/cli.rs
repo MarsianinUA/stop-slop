@@ -2179,6 +2179,12 @@ fn ignore_of_an_error_needs_a_basis() {
     assert!(text.ends_with(next), "{text}");
     assert!(!t.path().join(".git/info/stop-slop/ignore.json").exists());
 
+    // Without the `--base` the user gave, the next command could be refused for the missing base.
+    let with_base = ["ignore", &error, "--reason", "r", "--base", "main"];
+    let text = stderr(&run(t.path(), &with_base));
+    let next = "\nnext: stop-slop ignore <fingerprint> --reason \"<reason>\" --basis <owner|convention|contract> --base <ref>\n";
+    assert!(text.ends_with(next), "{text}");
+
     let out = run(
         t.path(),
         &["ignore", &error, "--reason", "r", "--basis", "plan"],

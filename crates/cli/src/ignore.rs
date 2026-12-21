@@ -9,6 +9,17 @@ use crate::check;
 use crate::error::{CliError, Exit};
 use crate::output;
 
+/// The `ignore` command of a `next:` line.
+pub(crate) fn command(with_basis: bool, with_base: bool) -> String {
+    let basis = if with_basis {
+        " --basis <owner|convention|contract>"
+    } else {
+        ""
+    };
+    let base = if with_base { " --base <ref>" } else { "" };
+    format!("stop-slop ignore <fingerprint> --reason \"<reason>\"{basis}{base}")
+}
+
 pub(crate) fn run(
     fingerprint: String,
     reason: String,
@@ -20,6 +31,7 @@ pub(crate) fn run(
     // Without the exceptions: an entry already made would hide its finding, and `ignore` of
     // it again, with a new reason, would fail. `add_ignore` replaces the entry.
     let engine = crate::new_engine(&rules::RULESET, &state, BTreeSet::new())?;
+    let has_base = base.is_some();
     let args = CheckArgs {
         base,
         ..CheckArgs::default()
@@ -33,7 +45,10 @@ pub(crate) fn run(
         return Err(CliError::UnknownFingerprint(fingerprint));
     };
     if first.kind == FindingKind::Error && basis.is_none() {
-        return Err(CliError::ErrorWithoutBasis { rule: first.rule });
+        return Err(CliError::ErrorWithoutBasis {
+            rule: first.rule,
+            has_base,
+        });
     }
 
     let now = SystemTime::now()

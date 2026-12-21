@@ -6,6 +6,8 @@ use repo::RepoError;
 use scope::ScopeError;
 use state::StateError;
 
+use crate::ignore;
+
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum CliError {
     #[error(transparent)]
@@ -31,7 +33,11 @@ pub(crate) enum CliError {
          outside type or API allows it; a plan, a review or a comment written by an agent is \
          not a basis"
     )]
-    ErrorWithoutBasis { rule: &'static str },
+    ErrorWithoutBasis {
+        rule: &'static str,
+        /// The refused command had `--base`, and the next one needs it too.
+        has_base: bool,
+    },
     #[error("hook input: {0}")]
     HookInput(String),
     /// The `report.json` of `hot`: unreadable, of another `schemaVersion`, or of a head tree this
@@ -105,10 +111,7 @@ impl CliError {
                 vec![with_base.to_owned()]
             }
             CliError::UnknownFingerprint(_) => vec!["stop-slop check --json".to_owned()],
-            CliError::ErrorWithoutBasis { .. } => vec![
-                "stop-slop ignore <fingerprint> --reason \"<reason>\" --basis <owner|convention|contract>"
-                    .to_owned(),
-            ],
+            CliError::ErrorWithoutBasis { has_base, .. } => vec![ignore::command(true, *has_base)],
             CliError::Repo(error) | CliError::Scope(ScopeError::Repo(error)) => match error {
                 RepoError::NotARepo
                 | RepoError::OutsideRepo(_)
