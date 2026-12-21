@@ -17,7 +17,7 @@ impl Rule for Check {
         {
             return;
         }
-        // `no-constant-in-class-file` reports every constant of a file with a class.
+        // `no-constant-in-class-file` reports every literal constant of a file with a class.
         if !class_file_classes(file).is_empty() {
             return;
         }
