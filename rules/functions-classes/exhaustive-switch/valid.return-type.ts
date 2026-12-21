@@ -47,3 +47,51 @@ export class Labels {
     }
   }
 }
+
+// A type argument, the result of a returned function or the item of a list may hold `undefined`;
+// the function itself still has to return.
+export function payload(status: Status): Record<string, unknown> {
+  switch (status) {
+    case Status.Open:
+      return { open: true };
+    case Status.Paid:
+      return { paid: true };
+  }
+}
+
+export function action(status: Status): () => void {
+  switch (status) {
+    case Status.Open:
+      return () => {};
+    case Status.Paid:
+      return () => {};
+  }
+}
+
+export function rows(status: Status): any[] {
+  switch (status) {
+    case Status.Open:
+      return ['open'];
+    case Status.Paid:
+      return ['paid'];
+  }
+}
+
+export async function labels(status: Status): Promise<Map<string, string | undefined>> {
+  switch (status) {
+    case Status.Open:
+      return new Map([['open', undefined]]);
+    case Status.Paid:
+      return new Map([['paid', 'Paid']]);
+  }
+}
+
+// Without `async` the function gives the promise itself, and `undefined` is no promise.
+export function send(status: Status): Promise<void> {
+  switch (status) {
+    case Status.Open:
+      return Promise.resolve();
+    case Status.Paid:
+      return Promise.reject(new Error('paid'));
+  }
+}

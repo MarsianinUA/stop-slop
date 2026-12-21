@@ -45,14 +45,7 @@ impl Rule for Check {
             return;
         }
         let body = class.body.node_id.get();
-        let end = class.body.span.end;
-        // Node ids follow the source in pre-order: the body's nodes come right after it, and the
-        // first node past them starts after its `}`.
-        for inner in nodes
-            .iter()
-            .skip(body.index() + 1)
-            .take_while(|inner| inner.span().start < end)
-        {
+        for inner in nodes_inside(file, body) {
             let Some(field) = member_field(file, inner, name) else {
                 continue;
             };

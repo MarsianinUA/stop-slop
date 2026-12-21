@@ -43,3 +43,4 @@ it.each([
   ['number', Kind.Number],
 ])('reads %s', () => {});
 describe.only.each([['failed', Kind.Failed]] as const)('reads %s', () => {});
+it.each([['failed', Kind.Failed]] satisfies [string, Kind][])('reads %s', () => {});
