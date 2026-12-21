@@ -123,3 +123,35 @@ export function path(text: string): string | undefined {
     return undefined;
   }
 }
+
+export function origin(text: string): string | null {
+  try {
+    return new URL(text).toString();
+  } catch {
+    return null;
+  }
+}
+
+export function units(text: string): string | null {
+  try {
+    return BigInt(text).toString();
+  } catch {
+    return null;
+  }
+}
+
+export function hostname(text: string): string | null {
+  try {
+    return new URL(text).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function decoded(text: string): string | null {
+  try {
+    return Buffer.from(text, 'base64').toString('utf8');
+  } catch {
+    return null;
+  }
+}

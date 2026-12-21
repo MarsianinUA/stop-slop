@@ -9,3 +9,4 @@ Ask who writes this text. When a user, a model or another service can send anyth
 
 [options]
 fields = ["name", "label", "comment", "body", "symbol", "title", "text", "reason", "note", "description"]
+trusted = ["row", "rows", "config", "env", "response"]

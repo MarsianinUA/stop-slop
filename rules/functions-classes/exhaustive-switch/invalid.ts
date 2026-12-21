@@ -36,6 +36,15 @@ export async function area(shape: Shape): Promise<number | undefined> {
   }
 }
 
+export async function store(status: Status): Promise<void> {
+  switch (status) { // expect: exhaustive-switch
+    case Status.Open:
+      return log('open');
+    case Status.Paid:
+      return log('paid');
+  }
+}
+
 export function assertOpen(status: Status): asserts status is Status.Open {
   switch (status) { // expect: exhaustive-switch
     case Status.Paid:

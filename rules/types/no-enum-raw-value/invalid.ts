@@ -55,3 +55,12 @@ it.each([['one of', 'bulk']])('reads %s %s', () => {}); // expect: no-enum-raw-v
 it.each([['bulk', 'Bulk order']])('labels %s', () => {}); // expect: no-enum-raw-value
 queue.each([['bulk', Kind.Bulk]]); // expect: no-enum-raw-value
 limitsConfig.get('bulk'); // expect: no-enum-raw-value
+
+enum State {
+  Done = 'done',
+  Failed = 'failed',
+}
+
+// The row holds another member, so the first cell is an input, not the title of the case.
+it.each([['failed', State.Done]])('moves %s', () => {}); // expect: no-enum-raw-value
+it.each([['done', 'failed', State.Failed]])('moves %s to %s', () => {}); // expect: no-enum-raw-value x2

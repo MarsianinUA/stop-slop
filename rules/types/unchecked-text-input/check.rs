@@ -1,10 +1,6 @@
 use kit::oxc::ast::ast::{CallExpression, Decorator, Expression};
 use kit::prelude::*;
 
-/// Words of a file name whose text no outside caller writes: a row of the project's own table,
-/// the settings of a deployment.
-const TRUSTED_FILES: [&str; 4] = ["row", "rows", "config", "env"];
-
 /// Calls on `z.string()` that let a null character through, a length limit too. Any other one
 /// (`.regex`, `.refine`, `.transform`, `.pipe`) may refuse it.
 const OPEN_CALLS: &[&str] = &[
@@ -46,6 +42,9 @@ const OPEN_DECORATORS: &[&str] = &[
 pub struct Check {
     /// The last word of a field that holds free text: `name` also stands for `displayName`.
     fields: Vec<String>,
+    /// Words of a file name whose text no outside caller writes: a row of the project's own table,
+    /// the settings of a deployment, the project's own answer.
+    trusted: Vec<String>,
 }
 
 impl Rule for Check {
@@ -72,7 +71,7 @@ impl Rule for Check {
         let is_text = words(&name)
             .last()
             .is_some_and(|word| self.fields.iter().any(|f| f.eq_ignore_ascii_case(word)));
-        if is_text && !file_name_has_word(file, &TRUSTED_FILES.map(String::from)) {
+        if is_text && !file_name_has_word(file, &self.trusted) {
             cx.report(key.span()).arg("name", name);
         }
     }

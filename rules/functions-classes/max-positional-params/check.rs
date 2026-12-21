@@ -32,7 +32,6 @@ impl Rule for Check {
             || is_ambient(file, node.id())
             || is_signature_given(file, node)
             || is_injected(file, node, params)
-            || is_only_handed_over(file, node)
         {
             return;
         }
@@ -52,27 +51,4 @@ fn is_injected(file: &File<'_>, function: &AstNode<'_>, params: &FormalParameter
                 .items
                 .iter()
                 .any(|parameter| parameter.has_modifier() || !parameter.decorators.is_empty())
-}
-
-/// A function of this file that is not exported and is never called by its name: every use
-/// hands it over as a value (`{ useFactory: makeRunners }`, `app.use(noStore)`), and whoever
-/// takes it sets the signature.
-fn is_only_handed_over(file: &File<'_>, node: &AstNode<'_>) -> bool {
-    let nodes = file.semantic.nodes();
-    let name = match (node.kind(), nodes.parent_kind(node.id())) {
-        (AstKind::Function(function), _) if function.is_declaration() => function.id.as_ref(),
-        (_, AstKind::VariableDeclarator(declarator)) => declarator.id.get_binding_identifier(),
-        _ => None,
-    };
-    let Some(symbol) = name.and_then(|id| id.symbol_id.get()) else {
-        return false;
-    };
-    let mut uses = file
-        .semantic
-        .scoping()
-        .get_resolved_references(symbol)
-        .peekable();
-    uses.peek().is_some()
-        && !is_exported(file, symbol)
-        && uses.all(|usage| is_signature_given(file, nodes.get_node(usage.node_id())))
 }

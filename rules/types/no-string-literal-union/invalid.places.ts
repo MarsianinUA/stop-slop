@@ -14,5 +14,13 @@ const phases = new Map<string, 'backfill' | 'live'>(); // expect: no-string-lite
 const sides: ('bid' | 'ask')[] = []; // expect: no-string-literal-union
 type Flags = { [K in keyof Row]: 'on' | 'off' }; // expect: no-string-literal-union
 
-export { Meter, phases, sides, totals };
-export type { Flags, Row };
+function emit<E extends 'open' | 'close'>(event: E): E { // expect: no-string-literal-union
+  return event;
+}
+
+type Slot<T, S> = { value: T; state: S };
+type Shift = Slot<string, 'day' | 'night'>; // expect: no-string-literal-union
+type Running = Exclude<'idle' | 'live' | 'done', 'idle'>; // expect: no-string-literal-union
+
+export { Meter, emit, phases, sides, totals };
+export type { Flags, Row, Running, Shift };
