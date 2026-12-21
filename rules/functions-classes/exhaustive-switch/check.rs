@@ -1,4 +1,4 @@
-use kit::oxc::ast::ast::{Expression, IdentifierReference};
+use kit::oxc::ast::ast::{Expression, IdentifierReference, TSType};
 use kit::prelude::*;
 
 #[derive(Deserialize)]
@@ -99,30 +99,46 @@ fn is_closed_set(file: &File<'_>, object: &IdentifierReference<'_>) -> bool {
 }
 
 /// The switch ends a function whose declared return type has no `undefined`: with a member left
-/// out the function can end without a `return`, and `tsc` reports that (TS2366). The words of the
-/// type are read as text, so an alias that hides `undefined` passes. A generator and an `asserts`
-/// function may end without a value.
+/// out the function can end without a `return`, and `tsc` reports that (TS2366). An alias that
+/// hides `undefined` passes, since the rule does not follow it. A generator may end without a value.
 fn is_checked_by_return_type(file: &File<'_>, switch: &AstNode<'_>) -> bool {
     let nodes = file.semantic.nodes();
     let parent = nodes.parent_node(switch.id());
     let AstKind::FunctionBody(body) = parent.kind() else {
         return false;
     };
-    let return_type = match nodes.parent_kind(parent.id()) {
-        AstKind::Function(function) if !function.generator => function.return_type.as_ref(),
-        AstKind::ArrowFunctionExpression(arrow) => arrow.return_type.as_ref(),
-        _ => None,
+    let (return_type, is_async) = match nodes.parent_kind(parent.id()) {
+        AstKind::Function(function) if !function.generator => {
+            (&function.return_type, function.r#async)
+        }
+        AstKind::ArrowFunctionExpression(arrow) => (&arrow.return_type, arrow.r#async),
+        _ => return false,
     };
     let is_last = body
         .statements
         .last()
         .is_some_and(|last| last.span() == switch.span());
     is_last
-        && return_type.is_some_and(|ty| {
-            let mut words = ty
-                .span
-                .source_text(file.text)
-                .split(|ch: char| !ch.is_alphanumeric());
-            !words.any(|word| matches!(word, "undefined" | "void" | "any" | "unknown" | "asserts"))
+        && return_type.as_ref().is_some_and(|annotation| {
+            let ty = &annotation.type_annotation;
+            // Without `async` the function has to give the promise itself, also a `Promise<void>`.
+            let promised = lib_type(file, ty, "Promise")
+                .filter(|_| is_async)
+                .and_then(|promise| promise.type_arguments.as_ref()?.params.first());
+            !may_end_early(promised.unwrap_or(ty))
         })
+}
+
+/// A function of this type may end without a `return`: `undefined`, `void`, `any`, `unknown`, a
+/// union with one of them, or `asserts`.
+fn may_end_early(ty: &TSType<'_>) -> bool {
+    match ty {
+        TSType::TSUndefinedKeyword(_)
+        | TSType::TSVoidKeyword(_)
+        | TSType::TSAnyKeyword(_)
+        | TSType::TSUnknownKeyword(_) => true,
+        TSType::TSUnionType(union) => union.types.iter().any(may_end_early),
+        TSType::TSTypePredicate(predicate) => predicate.asserts,
+        _ => false,
+    }
 }
