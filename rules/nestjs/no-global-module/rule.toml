@@ -1,0 +1,8 @@
+description = "`@Global()` on a module"
+kind = "candidate"
+files = "code"
+source = ["personal"]
+message = "`@Global()` lets any module inject what this one exports without importing it: the `imports` of those modules no longer show what they depend on, and a test that builds one of them alone fails until it finds the hidden module. Remove `@Global()` and import the module where its providers are used."
+agent = """
+Look at who injects the exports of the module. If only some modules do, remove `@Global()` and add the module to their `imports`. Ignore the finding, with the reason, only when nearly every module needs the same provider (one database connection, one logger) or the project's conventions name this module as global; saving a few `imports` lines is not a reason.
+"""

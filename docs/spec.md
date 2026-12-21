@@ -402,7 +402,7 @@ max = 5
 
 ## Rules
 
-The program has 116 rules in 14 groups: 81 `error`, 29 `candidate` and 6 `agent`. 16 of them fix code themselves. The 12 rules of `performance` and `branching` stay off until `enabled` names them. `stop-slop rules` lists them, and so does [rules.md](rules.md); each one lives in `rules/<group>/<id>/`. The catalog is generic. It names no paths, packages or domains of one project. The ideas I turned down are in [Not checked, on purpose](#not-checked-on-purpose).
+The program has 118 rules in 14 groups: 82 `error`, 30 `candidate` and 6 `agent`. 16 of them fix code themselves. The 12 rules of `performance` and `branching` stay off until `enabled` names them. `stop-slop rules` lists them, and so does [rules.md](rules.md); each one lives in `rules/<group>/<id>/`. The catalog is generic. It names no paths, packages or domains of one project. The ideas I turned down are in [Not checked, on purpose](#not-checked-on-purpose).
 
 ### Kinds
 
@@ -443,7 +443,7 @@ Two more terms the rules use:
 | `errors-async` | 8 | empty catches, error classes and codes, `.then`, floating promises, `return await` |
 | `logs` | 2 | `console`, secrets in logs |
 | `style` | 14 | `let` and `var`, callbacks, nesting, conditions, ternaries, file layout, a few patterns from anti-slop |
-| `nestjs` | 8 | `@HttpCode`, request scope, `getOrThrow`, response DTOs, routes, inject tokens |
+| `nestjs` | 10 | `@HttpCode`, request scope, `getOrThrow`, response DTOs, routes, inject tokens, factories in module files, global modules |
 | `comments` | 4 | `TODO` owners, commented-out code, comments as sentences, comments that retell the code |
 | `tests` | 3 | mocks of own modules, test names, test quality |
 | `performance` | 9 | opt-in: searches, copies, `shift` and `await` inside loops, `forEach(async ..)`, blocking calls in Nest handlers, `delete` on objects, recursive `process.nextTick`, regexes that backtrack exponentially |

@@ -1234,6 +1234,39 @@ fn check_runs_the_nestjs_rules_only_under_a_package_with_nestjs_core() {
 }
 
 #[test]
+fn check_reports_each_piece_of_logic_in_a_module_file_by_one_rule() {
+    let t = TempRepo::new();
+    t.write("package.json", NEST_PACKAGE).write(
+        "src/orders.module.ts",
+        "import { Module } from '@nestjs/common';
+const orders = { provide: 'ORDERS', useFactory: () => { return []; } };
+function createCache(): string[] { return []; }
+@Module({
+  providers: [
+    orders,
+    { provide: 'CACHE', useFactory: createCache },
+    { provide: 'QUEUE', useFactory: () => { return []; } },
+  ],
+})
+export class OrdersModule {}
+",
+    );
+    let report = check(t.path(), &["check", "--all", "--json"], 1);
+    let found: Vec<(&str, u64)> = places(&report)
+        .iter()
+        .map(|&(rule, _, line, ..)| (rule, line))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("no-constant-in-class-file", 2),
+            ("no-function-in-class-file", 3),
+            ("no-logic-in-module-file", 8),
+        ]
+    );
+}
+
+#[test]
 fn check_names_the_facts_of_a_lookup_in_a_loop_once_enabled_turns_performance_on() {
     let t = TempRepo::new();
     t.write(
