@@ -240,6 +240,76 @@ fn aliases_come_from_the_nearest_tsconfig_and_its_local_extends() {
 }
 
 #[test]
+fn returns_are_checked_unless_the_nearest_tsconfig_or_its_extends_turns_that_off() {
+    let t = TempRepo::new();
+    let mut files = Vec::new();
+    let mut expected = Vec::new();
+    for (name, config, is_checked) in [
+        ("none", r#"{}"#, true),
+        ("strict", r#"{"compilerOptions": {"strict": true}}"#, true),
+        ("loose", r#"{"compilerOptions": {"strict": false}}"#, false),
+        (
+            "no-nulls",
+            r#"{"compilerOptions": {"strict": true, "strictNullChecks": false}}"#,
+            false,
+        ),
+        (
+            "nulls",
+            r#"{"compilerOptions": {"strict": false, "strictNullChecks": true}}"#,
+            true,
+        ),
+        (
+            "returns",
+            r#"{"compilerOptions": {"strict": false, "noImplicitReturns": true}}"#,
+            true,
+        ),
+        ("inherited", r#"{"extends": "../../loose.json"}"#, false),
+        (
+            "own-over-inherited",
+            r#"{"extends": "../../loose.json", "compilerOptions": {"strict": true}}"#,
+            true,
+        ),
+        (
+            "paths",
+            r#"{
+                "extends": "../../loose.json",
+                "compilerOptions": {"paths": {"@/*": ["src/*"]}}
+            }"#,
+            false,
+        ),
+        // Each option comes by itself: `strict` of the last config, `strictNullChecks` of the first.
+        (
+            "several",
+            r#"{"extends": ["../../no-nulls.json", "../../strict.json"]}"#,
+            false,
+        ),
+        ("package", r#"{"extends": "@tsconfig/node20"}"#, true),
+        ("cycle", r#"{"extends": "./tsconfig.json"}"#, true),
+    ] {
+        t.write(&format!("apps/{name}/tsconfig.json"), config);
+        files.push(format!("apps/{name}/a.ts"));
+        expected.push((name, is_checked));
+    }
+    t.write("loose.json", r#"{"compilerOptions": {"strict": false}}"#)
+        .write(
+            "no-nulls.json",
+            r#"{"compilerOptions": {"strictNullChecks": false}}"#,
+        )
+        .write("strict.json", r#"{"compilerOptions": {"strict": true}}"#);
+    let files: Vec<&str> = files.iter().map(String::as_str).collect();
+    let facts = load(&open(&t).worktree(), &files, &[Fact::Aliases]);
+
+    let found: Vec<(&str, bool)> = expected
+        .iter()
+        .zip(&files)
+        .map(|(&(name, _), file)| (name, facts.checks_returns(Utf8Path::new(file))))
+        .collect();
+    assert_eq!(found, expected);
+    assert_eq!(facts.aliases(Utf8Path::new("apps/paths/a.ts")), ["@/*"]);
+    assert!(facts.checks_returns(Utf8Path::new("src/no-config.ts")));
+}
+
+#[test]
 fn load_builds_only_the_needed_facts() {
     let t = TempRepo::new();
     t.write("package.json", r#"{"dependencies": {"a": "1"}}"#)

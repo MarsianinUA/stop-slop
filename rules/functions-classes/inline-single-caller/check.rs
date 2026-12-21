@@ -138,7 +138,9 @@ impl Check {
                 match &arrow.body {
                     ArrowFunctionBody::FunctionBody(body) => Some(&**body),
                     value => {
-                        return self.fits(file, value.span()) && !gives_value(file, function);
+                        return self.fits(file, value.span())
+                            && !gives_value(file, function)
+                            && !has_branch(file, function);
                     }
                 }
             }
@@ -164,12 +166,30 @@ impl Check {
         is_plain
             && self.fits(file, Span::new(first.span().start, last.span().end))
             && !(returns && gives_value(file, function))
+            && !has_branch(file, function)
     }
 
     fn fits(&self, file: &File<'_>, body: Span) -> bool {
         let line = |at: u32| file.lines.position(at).line;
         line(body.end) - line(body.start) < self.max_lines
     }
+}
+
+/// An `if`, a loop, a `try` or a `switch` at any depth: a callback of the body may hold it.
+fn has_branch(file: &File<'_>, function: &AstNode<'_>) -> bool {
+    nodes_inside(file, function.id()).any(|node| {
+        matches!(
+            node.kind(),
+            AstKind::IfStatement(_)
+                | AstKind::ForStatement(_)
+                | AstKind::ForInStatement(_)
+                | AstKind::ForOfStatement(_)
+                | AstKind::WhileStatement(_)
+                | AstKind::DoWhileStatement(_)
+                | AstKind::TryStatement(_)
+                | AstKind::SwitchStatement(_)
+        )
+    })
 }
 
 /// By the return type: neither a promise nor `void`. A type left out counts as a value, since the

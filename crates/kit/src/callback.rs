@@ -5,7 +5,7 @@ use oxc_ast::ast::{
 use oxc_semantic::AstNode;
 use oxc_span::GetSpan;
 
-use crate::File;
+use crate::{File, is_exported};
 
 /// A function or arrow handed to someone else to call: an argument of a call or `new`, the value
 /// of a JSX attribute (`onClick={() => save()}`) or of an object property.
@@ -30,8 +30,15 @@ pub fn is_callback(file: &File<'_>, function: &AstNode<'_>) -> bool {
 /// (`const handler: RequestHandler = (req, res, next) => ..`), the type it `satisfies` or is
 /// asserted to, the return type of the function that returns it
 /// (`function audit(): RequestHandler { return (req, res, next) => .. }`). The function may sit in
-/// a branch of `?:`, an operand of `??` / `||` / `&&` or an array element of that value.
+/// a branch of `?:`, an operand of `??` / `||` / `&&` or an array element of that value. A named
+/// function counts too when its every use stands in such a place (`orders.sort(byPrice)`).
 pub fn is_signature_given(file: &File<'_>, function: &AstNode<'_>) -> bool {
+    is_place_typed(file, function) || is_only_handed_over(file, function)
+}
+
+/// The place of the value itself, without a look at the uses of a name, so that names that hold
+/// each other cannot recurse.
+fn is_place_typed(file: &File<'_>, function: &AstNode<'_>) -> bool {
     let nodes = file.semantic.nodes();
     let value = held_value(file, function);
     if is_callback(file, value) {
@@ -80,6 +87,41 @@ pub fn is_signature_given(file: &File<'_>, function: &AstNode<'_>) -> bool {
         }
         _ => false,
     }
+}
+
+/// A function of this file that is not exported and is never called by its name: every use
+/// hands it over as a value (`{ useFactory: makeRunners }`, `app.use(noStore)`), and whoever
+/// takes it sets the signature.
+fn is_only_handed_over(file: &File<'_>, node: &AstNode<'_>) -> bool {
+    let nodes = file.semantic.nodes();
+    let name = match (node.kind(), nodes.parent_kind(node.id())) {
+        (AstKind::Function(function), _) if function.is_declaration() => function.id.as_ref(),
+        (_, AstKind::VariableDeclarator(declarator)) => declarator.id.get_binding_identifier(),
+        _ => None,
+    };
+    let Some(symbol) = name.and_then(|id| id.symbol_id.get()) else {
+        return false;
+    };
+    let mut uses = file
+        .semantic
+        .scoping()
+        .get_resolved_references(symbol)
+        .peekable();
+    uses.peek().is_some()
+        && !is_exported(file, symbol)
+        && uses.all(|usage| {
+            let value = nodes.get_node(usage.node_id());
+            let holder = nodes.parent_node(value.id());
+            // `{ createOrder }` keeps the project's own name: only whoever types or takes the whole
+            // object sets the signature.
+            let given = match holder.kind() {
+                AstKind::ObjectProperty(property) if property.shorthand => {
+                    nodes.parent_node(holder.id())
+                }
+                _ => value,
+            };
+            is_place_typed(file, given)
+        })
 }
 
 /// The value the function makes up: up through the branches of `?:`, the operands of `??`, `||`,

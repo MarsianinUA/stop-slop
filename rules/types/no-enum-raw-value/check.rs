@@ -28,7 +28,7 @@ impl Rule for Check {
         };
         let mut members: Vec<String> = Vec::new();
         for member in cx.facts().enums().by_value(value) {
-            if !knows_enum(file, member) || is_row_title(file, node, &member.enum_name) {
+            if !knows_enum(file, member) || is_row_title(file, node, member) {
                 continue;
             }
             let text = format!("`{}.{}`", member.enum_name, member.member);
@@ -85,9 +85,10 @@ fn names_config(file: &File<'_>, call: &CallExpression<'_>) -> bool {
         && matches!(name, Some("config" | "configService"))
 }
 
-/// The first cell of a row of `it.each` that also holds a member of the enum
-/// (`['failed', Status.Failed]`): the title of the case. Without the member it may be the input.
-fn is_row_title(file: &File<'_>, literal: &AstNode<'_>, enum_name: &str) -> bool {
+/// The first cell of a row of `it.each` that also holds the member it spells
+/// (`['failed', Status.Failed]`): the title of the case. Without the member, or next to another one
+/// (`['failed', Status.Done]`), it may be the input.
+fn is_row_title(file: &File<'_>, literal: &AstNode<'_>, spelled: &EnumMember) -> bool {
     let nodes = file.semantic.nodes();
     let row_node = nodes.parent_node(literal.id());
     let table = nodes.parent_node(row_node.id());
@@ -96,20 +97,20 @@ fn is_row_title(file: &File<'_>, literal: &AstNode<'_>, enum_name: &str) -> bool
     else {
         return false;
     };
-    // The table may stand under `as const`.
-    let owner = nodes
-        .ancestor_kinds(table.id())
-        .find(|kind| !matches!(kind, AstKind::TSAsExpression(_)));
+    // The table may stand under `as const` or `satisfies`.
+    let owner = nodes.parent_kind(outer_assertion(file, table).id());
     let holds_member = row.elements.iter().any(|cell| {
         cell.as_expression()
             .and_then(Expression::get_member_expr)
             .is_some_and(|member| {
-                matches!(member.object(), Expression::Identifier(id) if id.name == enum_name)
+                matches!(member.object(), Expression::Identifier(id)
+                    if id.name == spelled.enum_name.as_str())
+                    && member.static_property_name() == Some(spelled.member.as_str())
             })
     });
     row.elements[0].span() == literal.span()
         && holds_member
-        && matches!(owner, Some(AstKind::CallExpression(call)) if is_test_table(file, call))
+        && matches!(owner, AstKind::CallExpression(call) if is_test_table(file, call))
 }
 
 /// `it.each(..)`, `test.each(..)`, `describe.only.each(..)`.

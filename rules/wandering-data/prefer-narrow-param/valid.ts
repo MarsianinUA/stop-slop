@@ -99,3 +99,14 @@ export class Mailer {
     return this.sender;
   }
 }
+
+// `sort` and `filter` pass the whole order, so the function cannot take a field.
+function byTotal(left: Order, right: Order): number {
+  return left.total - right.total;
+}
+
+const isOpen = (order: Order): boolean => order.paidAt === null;
+
+export function open(orders: Order[]): Order[] {
+  return orders.filter(isOpen).sort(byTotal);
+}

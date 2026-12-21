@@ -38,7 +38,9 @@ pub use def::{
 };
 pub use exported::{is_exported, is_exported_node};
 pub use facts::{EnumIndex, EnumMember, Fact, Facts, Package, StaticFacts};
-pub use file::{File, Role, RoleDef, Roles, file_name_has_word, is_cli_script, suffix_of};
+pub use file::{
+    File, Role, RoleDef, Roles, file_name_has_word, is_cli_script, nodes_inside, suffix_of,
+};
 pub use import_block::{import_blocks, import_group};
 pub use import_kind::{
     ImportKind, import_kind, imported_from, imported_name, module_source, package_name,
@@ -87,9 +89,9 @@ pub mod prelude {
         is_log_call, is_nullable, is_open_key, is_option_key, is_own_name, is_own_type, is_public,
         is_script_global, is_signature_given, is_similar_name, keeps_primitive, lib_type,
         line_start, line_tail, local_callee, loop_around, member_use, member_write, module_source,
-        mutator_call, narrows_to_literal, nest_role, one_line, opens_region, outer_assertion,
-        package_name, private_member, related_symbols, relies_on_wide_type, rename,
-        returns_promise, start_after_decorators, static_text, this_class, top_bindings,
+        mutator_call, narrows_to_literal, nest_role, nodes_inside, one_line, opens_region,
+        outer_assertion, package_name, private_member, related_symbols, relies_on_wide_type,
+        rename, returns_promise, start_after_decorators, static_text, this_class, top_bindings,
         top_classes, type_assertion, unwrapped_type, words,
     };
     pub use oxc_allocator::Allocator;

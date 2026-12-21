@@ -29,6 +29,44 @@ struct CompilerOptions {
     /// inherited `paths`.
     #[serde(default, deserialize_with = "present")]
     paths: Option<Option<BTreeMap<String, IgnoredAny>>>,
+    #[serde(flatten)]
+    returns: Returns,
+}
+
+/// The options that make `tsc` report a function that can end without its `return`.
+#[derive(Clone, Copy, Default, Deserialize)]
+#[serde(crate = "kit::serde", rename_all = "camelCase")]
+struct Returns {
+    strict: Option<bool>,
+    strict_null_checks: Option<bool>,
+    no_implicit_returns: Option<bool>,
+}
+
+impl Returns {
+    /// Each option by itself, as in TS.
+    fn or(self, base: Returns) -> Returns {
+        Returns {
+            strict: self.strict.or(base.strict),
+            strict_null_checks: self.strict_null_checks.or(base.strict_null_checks),
+            no_implicit_returns: self.no_implicit_returns.or(base.no_implicit_returns),
+        }
+    }
+
+    /// `false` only when an option turns the check off. A config without any of them counts as
+    /// checked: `strict` is on by default since TypeScript 6, and a config of a package, which is
+    /// not read, usually turns it on. So an older project that sets none of them is trusted too.
+    fn are_checked(self) -> bool {
+        self.no_implicit_returns == Some(true)
+            || self.strict_null_checks.or(self.strict) != Some(false)
+    }
+}
+
+/// What the rules ask of a `tsconfig.json`.
+#[derive(Debug)]
+pub(crate) struct TsFacts {
+    /// Sorted keys of `paths`.
+    pub(crate) aliases: Vec<String>,
+    pub(crate) checks_returns: bool,
 }
 
 /// Plain `Option` reads `null` as a missing key.
@@ -41,17 +79,25 @@ fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
 struct Config {
     /// Sorted keys of `paths`, none for `null`; `None` when the config has no `paths` key.
     paths: Option<Vec<String>>,
+    returns: Returns,
     /// Repo paths of the local `extends`, in their order.
     extends: Vec<Utf8PathBuf>,
 }
 
-/// The keys of `paths` of each config in `found`, in its order. Configs without `paths`
-/// take them from their local `extends`; their targets are read one level at a time, all
-/// configs at once, and each config is read and resolved once.
-pub(crate) fn aliases(
+/// The options of a config together with those of its local `extends`.
+#[derive(Clone, Copy, Default)]
+struct Options<'c> {
+    paths: Option<&'c [String]>,
+    returns: Returns,
+}
+
+/// The facts of each config in `found`, in its order. What a config does not set comes from its
+/// local `extends`; their targets are read one level at a time, all configs at once, and each
+/// config is read and resolved once.
+pub(crate) fn facts(
     snapshot: &Snapshot,
     found: Vec<(Utf8PathBuf, Vec<u8>)>,
-) -> Result<Vec<Vec<String>>, ProjectError> {
+) -> Result<Vec<TsFacts>, ProjectError> {
     let roots: Vec<Utf8PathBuf> = found.iter().map(|(path, _)| path.clone()).collect();
     let mut configs: HashMap<Utf8PathBuf, Option<Config>> = HashMap::new();
     let mut level: Vec<(Utf8PathBuf, Option<Vec<u8>>)> = found
@@ -62,9 +108,7 @@ pub(crate) fn aliases(
         let mut targets = BTreeSet::new();
         for (path, bytes) in level {
             let config = bytes.map(|bytes| parse(&path, bytes)).transpose()?;
-            if let Some(config) = &config
-                && config.paths.is_none()
-            {
+            if let Some(config) = &config {
                 targets.extend(config.extends.iter().cloned());
             }
             configs.insert(path, config);
@@ -80,9 +124,11 @@ pub(crate) fn aliases(
     Ok(roots
         .iter()
         .map(|root| {
-            paths_of(root, &configs, &mut resolved)
-                .map(<[String]>::to_vec)
-                .unwrap_or_default()
+            let options = options_of(root, &configs, &mut resolved);
+            TsFacts {
+                aliases: options.paths.unwrap_or_default().to_vec(),
+                checks_returns: options.returns.are_checked(),
+            }
         })
         .collect())
 }
@@ -95,9 +141,13 @@ fn parse(path: &Utf8Path, bytes: Vec<u8>) -> Result<Config, ProjectError> {
         Some(Extends::Many(many)) => many,
     };
     let dir = crate::dir_of(path.as_str());
+    let options = json.compiler_options;
     Ok(Config {
-        paths: json
-            .compiler_options
+        returns: options
+            .as_ref()
+            .map(|options| options.returns)
+            .unwrap_or_default(),
+        paths: options
             .and_then(|options| options.paths)
             .map(|paths| paths.map_or_else(Vec::new, |paths| paths.into_keys().collect())),
         extends: extends
@@ -108,29 +158,32 @@ fn parse(path: &Utf8Path, bytes: Vec<u8>) -> Result<Config, ProjectError> {
     })
 }
 
-/// Own `paths` replace the inherited ones whole, as in TS; of several `extends` the last one
-/// with `paths` wins. A missing config or a cycle gives `None`.
-fn paths_of<'c>(
+/// An own option replaces the inherited one, `paths` whole, as in TS; of several `extends` the
+/// last one with the option wins. A missing config or a cycle sets none.
+fn options_of<'c>(
     path: &Utf8Path,
     configs: &'c HashMap<Utf8PathBuf, Option<Config>>,
-    resolved: &mut HashMap<Utf8PathBuf, Option<&'c [String]>>,
-) -> Option<&'c [String]> {
+    resolved: &mut HashMap<Utf8PathBuf, Options<'c>>,
+) -> Options<'c> {
     if let Some(&known) = resolved.get(path) {
         return known;
     }
-    // Set before the walk: a cycle back to this config finds `None` and stops.
-    resolved.insert(path.to_owned(), None);
-    let config = configs.get(path)?.as_ref()?;
-    let paths = match &config.paths {
-        Some(paths) => Some(paths.as_slice()),
-        None => config
-            .extends
-            .iter()
-            .rev()
-            .find_map(|target| paths_of(target, configs, resolved)),
+    // Set before the walk: a cycle back to this config finds no options and stops.
+    resolved.insert(path.to_owned(), Options::default());
+    let Some(Some(config)) = configs.get(path) else {
+        return Options::default();
     };
-    resolved.insert(path.to_owned(), paths);
-    paths
+    let mut options = Options {
+        paths: config.paths.as_deref(),
+        returns: config.returns,
+    };
+    for target in config.extends.iter().rev() {
+        let base = options_of(target, configs, resolved);
+        options.paths = options.paths.or(base.paths);
+        options.returns = options.returns.or(base.returns);
+    }
+    resolved.insert(path.to_owned(), options);
+    options
 }
 
 /// The repo path of a local `extends` of a config in `dir`, or `None` for a package, an

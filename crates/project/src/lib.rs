@@ -12,28 +12,29 @@ mod package;
 mod tsconfig;
 
 pub use enums::enum_index;
+use tsconfig::TsFacts;
 
 const PACKAGE_JSON: &str = "package.json";
 const TSCONFIG_JSON: &str = "tsconfig.json";
 const BOM: &[u8] = b"\xEF\xBB\xBF";
 
-/// The facts `load` was asked for; the other ones are empty. `package` and `aliases` answer
-/// for the files given to `load` and for any file in a folder on their way to the root; for
-/// other files they give `None` and `&[]`.
+/// The facts `load` was asked for; the other ones are empty. `package`, `aliases` and
+/// `checks_returns` answer for the files given to `load` and for any file in a folder on their
+/// way to the root; for other files they give `None`, `&[]` and `true`.
 #[derive(Debug)]
 pub struct ProjectFacts {
     /// Keyed by a folder of the repo, `""` for the root.
     folders: BTreeMap<String, Nearest>,
     packages: Vec<Package>,
-    aliases: Vec<Vec<String>>,
+    tsconfigs: Vec<TsFacts>,
     enums: EnumIndex,
 }
 
-/// Indexes into `packages` and `aliases` of `ProjectFacts`.
+/// Indexes into `packages` and `tsconfigs` of `ProjectFacts`.
 #[derive(Debug, Clone, Copy, Default)]
 struct Nearest {
     package: Option<usize>,
-    aliases: Option<usize>,
+    tsconfig: Option<usize>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -74,11 +75,11 @@ impl ProjectFacts {
         } else {
             (enums(), by_folder())
         };
-        let (enums, (folders, packages, aliases)) = (enums?, by_folder?);
+        let (enums, (folders, packages, tsconfigs)) = (enums?, by_folder?);
         Ok(ProjectFacts {
             folders,
             packages,
-            aliases,
+            tsconfigs,
             enums,
         })
     }
@@ -100,8 +101,14 @@ impl Facts for ProjectFacts {
 
     fn aliases(&self, file: &Utf8Path) -> &[String] {
         self.nearest(file)
-            .aliases
-            .map_or(&[], |index| &self.aliases[index])
+            .tsconfig
+            .map_or(&[], |index| &self.tsconfigs[index].aliases)
+    }
+
+    fn checks_returns(&self, file: &Utf8Path) -> bool {
+        self.nearest(file)
+            .tsconfig
+            .is_none_or(|index| self.tsconfigs[index].checks_returns)
     }
 
     fn enums(&self) -> &EnumIndex {
@@ -109,7 +116,7 @@ impl Facts for ProjectFacts {
     }
 }
 
-type ByFolder = (BTreeMap<String, Nearest>, Vec<Package>, Vec<Vec<String>>);
+type ByFolder = (BTreeMap<String, Nearest>, Vec<Package>, Vec<TsFacts>);
 
 /// The candidates of every folder go into one `read`: on `Rev` that is one `cat-file`.
 fn by_folder(
@@ -156,15 +163,15 @@ fn by_folder(
                 near.package = Some(package_list.len());
                 package_list.push(package);
             } else {
-                // `tsconfig::aliases` answers in the order of `configs`.
-                near.aliases = Some(configs.len());
+                // `tsconfig::facts` answers in the order of `configs`.
+                near.tsconfig = Some(configs.len());
                 configs.push((path, bytes));
             }
         }
         nearest.insert(folder, near);
     }
-    let alias_list = tsconfig::aliases(snapshot, configs)?;
-    Ok((nearest, package_list, alias_list))
+    let tsconfigs = tsconfig::facts(snapshot, configs)?;
+    Ok((nearest, package_list, tsconfigs))
 }
 
 /// Every folder from the folder of each file up to the root.
