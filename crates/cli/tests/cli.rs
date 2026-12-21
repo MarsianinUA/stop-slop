@@ -1199,6 +1199,32 @@ fn check_finds_a_raw_value_of_an_enum_from_outside_the_diff() {
 }
 
 #[test]
+fn check_trusts_the_return_type_of_a_switch_only_where_tsc_checks_it() {
+    let label = "export enum Status {\n  Open = 'open',\n  Paid = 'paid',\n}\n\n\
+                 export function label(status: Status): string {\n  switch (status) {\n    \
+                 case Status.Open:\n      return 'o';\n    \
+                 case Status.Paid:\n      return 'p';\n  }\n}\n";
+    let t = TempRepo::new();
+    t.write(
+        "apps/loose/tsconfig.json",
+        r#"{"compilerOptions": {"strictNullChecks": false}}"#,
+    )
+    .write("apps/loose/src/label.ts", label)
+    .write(
+        "apps/strict/tsconfig.json",
+        r#"{"compilerOptions": {"strict": true}}"#,
+    )
+    .write("apps/strict/src/label.ts", label)
+    .commit("main");
+
+    assert_eq!(
+        messages(&t, "apps/loose/src/label.ts", "exhaustive-switch").len(),
+        1
+    );
+    assert!(messages(&t, "apps/strict/src/label.ts", "exhaustive-switch").is_empty());
+}
+
+#[test]
 fn check_runs_the_nestjs_rules_only_under_a_package_with_nestjs_core() {
     let controller = "import { Controller, Get } from '@nestjs/common';\n\n\
                       @Controller('reports')\nexport class ReportsController {\n  \

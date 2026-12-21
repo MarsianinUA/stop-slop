@@ -8,6 +8,7 @@ pub struct Check {
 }
 
 impl Rule for Check {
+    const USES: &'static [Fact] = &[Fact::Aliases];
     const NODES: &'static [AstType] = &[AstType::SwitchStatement];
 
     fn on_node<'a>(&self, node: &AstNode<'a>, cx: &mut Cx<'_, 'a>) {
@@ -31,7 +32,7 @@ impl Rule for Check {
         if !self.is_over_key(&switch.discriminant, &tests) && !is_over_enum(file, &tests) {
             return;
         }
-        if is_checked_by_return_type(file, node) {
+        if cx.facts().checks_returns(file.path) && is_checked_by_return_type(file, node) {
             return;
         }
         cx.report(Span::new(switch.span.start, first.span().end))

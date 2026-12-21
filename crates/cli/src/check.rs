@@ -271,6 +271,10 @@ impl Facts for Joined<'_> {
         self.files.aliases(file)
     }
 
+    fn checks_returns(&self, file: &Utf8Path) -> bool {
+        self.files.checks_returns(file)
+    }
+
     fn enums(&self) -> &EnumIndex {
         self.enums.enums()
     }
