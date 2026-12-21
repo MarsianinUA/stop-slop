@@ -44,7 +44,7 @@ pub(crate) fn run(
     let Some(first) = found.first() else {
         return Err(CliError::UnknownFingerprint(fingerprint));
     };
-    if first.kind == FindingKind::Error && basis.is_none() {
+    if first.kind != FindingKind::Candidate && basis.is_none() {
         return Err(CliError::ErrorWithoutBasis {
             rule: first.rule,
             has_base,

@@ -2157,10 +2157,15 @@ fn ignore_of_an_error_needs_a_basis() {
     let file = "src/order.constants.ts";
     // `no-any`, an error, and `unit-in-name`, a candidate.
     let text = "export const TOTAL: any = 1;\nexport const TIMEOUT = 5000;\n";
-    t.branch("feat").write(file, text).commit("feat");
+    let broken = "src/broken.constants.ts";
+    t.branch("feat")
+        .write(file, text)
+        .write(broken, "export const = 1;\n")
+        .commit("feat");
     let args = ["check", "--base", "main", "--json"];
     let report = check(t.path(), &args, 1);
     let error = fingerprint(&report, "no-any", file);
+    let parse_error = fingerprint(&report, "parse-error", broken);
     let candidate = fingerprint(&report, "unit-in-name", file);
 
     let out = run(t.path(), &["ignore", &error, "--reason", "r"]);
@@ -2179,6 +2184,12 @@ fn ignore_of_an_error_needs_a_basis() {
     assert!(text.ends_with(next), "{text}");
     assert!(!t.path().join(".git/info/stop-slop/ignore.json").exists());
 
+    let out = run(t.path(), &["ignore", &parse_error, "--reason", "r"]);
+    assert_eq!(code(&out), 2, "{}", stdout(&out));
+    let text = stderr(&out);
+    assert!(text.contains("`parse-error` is an error"), "{text}");
+    assert!(!t.path().join(".git/info/stop-slop/ignore.json").exists());
+
     // Without the `--base` the user gave, the next command could be refused for the missing base.
     let with_base = ["ignore", &error, "--reason", "r", "--base", "main"];
     let text = stderr(&run(t.path(), &with_base));
@@ -2195,6 +2206,20 @@ fn ignore_of_an_error_needs_a_basis() {
     assert_eq!(code(&out), 0, "{}", stderr(&out));
     let bases: Vec<_> = ignore_file(&t).iter().map(|entry| entry.basis).collect();
     assert_eq!(bases, [None]);
+    assert_eq!(
+        rules_of(&check(t.path(), &args, 1)),
+        ["parse-error", "no-any"]
+    );
+
+    let contract = [
+        "ignore",
+        &parse_error,
+        "--reason",
+        "r",
+        "--basis",
+        "contract",
+    ];
+    assert_eq!(code(&run(t.path(), &contract)), 0);
     assert_eq!(rules_of(&check(t.path(), &args, 1)), ["no-any"]);
 }
 

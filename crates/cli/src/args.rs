@@ -22,7 +22,7 @@ pub(crate) enum Command {
         /// Why the finding is fine here.
         #[arg(long, value_parser = NonEmptyStringValueParser::new())]
         reason: String,
-        /// What the reason rests on; an `error` needs one.
+        /// What the reason rests on; an `error` or a `parse-error` needs one.
         #[arg(long)]
         basis: Option<BasisArg>,
         /// The base branch or commit; searched when not given.

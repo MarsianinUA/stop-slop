@@ -193,7 +193,7 @@ Each finding gets `inHunk`, which says whether the branch changed its first line
 |---|---|
 | `stop-slop check [flags]` | Checks the files of the branch. |
 | `stop-slop hook` | The hook, see [The hook](#the-hook). |
-| `stop-slop ignore <fingerprint> --reason "..." [--basis owner\|convention\|contract] [--base <ref>]` | Adds an exception. It finds the file itself by checking the branch again; `--base` works as in `check`. A fingerprint found in several files gets one entry per file. An unknown fingerprint is refused, and so is an `error` without `--basis`, see [Exceptions](#exceptions). |
+| `stop-slop ignore <fingerprint> --reason "..." [--basis owner\|convention\|contract] [--base <ref>]` | Adds an exception. It finds the file itself by checking the branch again; `--base` works as in `check`. A fingerprint found in several files gets one entry per file. An unknown fingerprint is refused, and so is an `error` or a `parse-error` without `--basis`, see [Exceptions](#exceptions). |
 | `stop-slop enable` | Turns the hook on in this repository. |
 | `stop-slop disable` | Turns the hook off; exceptions and settings stay. |
 | `stop-slop rules [--json [--pretty]]` | Lists the rules. `--pretty` works as in `check`. |
@@ -216,11 +216,11 @@ Exit codes:
 
 - `0`: nothing found;
 - `1`: `check` found something, of any kind; `hot` listed a function, or found no coverage in a report while the branch has files outside tests;
-- `2`: the program refused its input: a bad flag, a bad `config.toml` or `ignore.json`, an unknown base or revision, a path of `--files` that does not exist, is a folder or lies outside the repository, a `package.json` or `tsconfig.json` that does not parse, a fingerprint `ignore` does not find, an `error` that `ignore` gets without `--basis`, a run outside a git repository, `--pr` without `gh` or for a pull request `gh` does not find, a pull request that moved while `--pr` fetched it, or a `report.json` of `hot` that does not read, has another `schemaVersion` or a head tree this repository does not have;
+- `2`: the program refused its input: a bad flag, a bad `config.toml` or `ignore.json`, an unknown base or revision, a path of `--files` that does not exist, is a folder or lies outside the repository, a `package.json` or `tsconfig.json` that does not parse, a fingerprint `ignore` does not find, an `error` or a `parse-error` that `ignore` gets without `--basis`, a run outside a git repository, `--pr` without `gh` or for a pull request `gh` does not find, a pull request that moved while `--pr` fetched it, or a `report.json` of `hot` that does not read, has another `schemaVersion` or a head tree this repository does not have;
 - `3`: the program itself broke: git failed in a way the program does not expect or did not start, or reading or writing a file failed;
 - `130`: Ctrl+C stopped it.
 
-On 2 and 3, stderr says why and ends with a `next: <command>` line for each command that helps, such as `next: stop-slop check --base <ref> --json` when there is no base. Without a base, `ignore` names `stop-slop ignore <fingerprint> --reason "<reason>" --base <ref>`, with `--basis` when it was given, and `hot` names `stop-slop hot <report.json> --base <ref> --json`. When `ignore` refuses an `error`, it names the command with `--basis`, and with `--base` when it was given. With `--json`, `check`, `hot` and `rules` print a [failure line](#json-output-of-check) instead of their JSON.
+On 2 and 3, stderr says why and ends with a `next: <command>` line for each command that helps, such as `next: stop-slop check --base <ref> --json` when there is no base. Without a base, `ignore` names `stop-slop ignore <fingerprint> --reason "<reason>" --base <ref>`, with `--basis` when it was given, and `hot` names `stop-slop hot <report.json> --base <ref> --json`. When `ignore` refuses a finding for the missing `--basis`, it names the command with `--basis`, and with `--base` when it was given. With `--json`, `check`, `hot` and `rules` print a [failure line](#json-output-of-check) instead of their JSON.
 
 The hook is the exception. It exits with 2 on errors found and on any failure, because the agent reads a hook's stderr only on 2.
 
@@ -287,7 +287,7 @@ On exit 2 and 3, `check --json` prints one line instead, even with `--pretty`, a
 {"failure": {"phase": "base", "cause": "base `dev` is not a commit"}, "next": ["stop-slop check --base <ref> --json"]}
 ```
 
-- `phase` names the step that failed: `args` (the flags), `repo` (git, the disk, the repository and `--rev`), `base`, `pr` (`gh` and a pull request that moved, under `--pr`), `files` (a path of `--files`), `project` (`package.json` and `tsconfig.json`), `config` (a rule, option or group that `config.toml` names), `state` (the marker, `ignore.json` and a `config.toml` that does not parse), `fingerprint`, `basis` (an `error` that `ignore` gets without `--basis`) or `report` (the `report.json` of `hot`).
+- `phase` names the step that failed: `args` (the flags), `repo` (git, the disk, the repository and `--rev`), `base`, `pr` (`gh` and a pull request that moved, under `--pr`), `files` (a path of `--files`), `project` (`package.json` and `tsconfig.json`), `config` (a rule, option or group that `config.toml` names), `state` (the marker, `ignore.json` and a `config.toml` that does not parse), `fingerprint`, `basis` (an `error` or a `parse-error` that `ignore` gets without `--basis`) or `report` (the `report.json` of `hot`).
 - `cause` is the error of stderr on one line.
 - `next` holds the commands of the `next:` lines and is empty when no command helps.
 
@@ -385,14 +385,14 @@ Every other exception goes into `ignore.json`:
 - A fingerprint is the rule id, a colon and six hex digits of a hash over the finding's source text and the name of the function around it. The line number is not part of it, so code added above does not break an exception. Editing the flagged code, or renaming its function, gives a new fingerprint.
 - The function is the innermost named one: a function, a method, or a field, property or variable that holds a function. A finding inside an anonymous callback takes the name of the function outside.
 - Two identical places in one function share a fingerprint, so one exception covers both.
-- `ignore` refuses an `error` without `--basis`, exits with 2 and writes nothing. The basis says what the reason rests on:
+- `ignore` refuses an `error` or a `parse-error` without `--basis`, exits with 2 and writes nothing. The basis says what the reason rests on:
   - `owner`: the owner of the code said so. The reason quotes them.
   - `convention`: a convention file of the project allows it. The reason names the file and section.
   - `contract`: code outside the project forces it, such as the signature of a framework callback, the type of a library or the words of an outside API. The reason names that type or API.
 
   A plan, a review or a comment written by an agent is no basis. The program cannot check the claim: it makes the agent state one, and the report shows it to the owner. A `candidate` needs no basis and may have one.
 - Entries without `basis` from before the flag keep working, for an `error` too. An older `stop-slop` refuses an `ignore.json` that has a `basis`, so update every copy of the program at once.
-- An exception applies to a (file, fingerprint) pair. `ignore` on a pair already in the list replaces its reason, date and basis. The old basis does not carry over to the new reason, so an `error` needs `--basis` again, and a `candidate` ignored again without the flag has none.
+- An exception applies to a (file, fingerprint) pair. `ignore` on a pair already in the list replaces its reason, date and basis. The old basis does not carry over to the new reason, so an `error` or a `parse-error` needs `--basis` again, and a `candidate` ignored again without the flag has none.
 
 ### config.toml
 
